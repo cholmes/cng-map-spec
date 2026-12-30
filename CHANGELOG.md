@@ -8,6 +8,12 @@
   fallback, QGIS most of all: it has no PMTiles vector path).
 - `thumbnail` on the Map Object: optional preview image (URL or data
   URI); was previously only a link rel mention.
+- `thumbnail` is URL-first: a data URI remains permitted for a fully
+  self-contained document but SHOULD be at most 8 kB, clients MAY strip
+  or regenerate it, and documents meant to be shared as text (diffed,
+  packed into a URL, posted inline) SHOULD NOT carry one. When
+  publishing a map as a file, the convention is a sibling image (e.g.
+  `map.thumbnail.webp`) referenced by relative URL.
 - Legend Object aligned with the Portolan legends proposal
   (portolan-spec#340): `field`, symbol `opacity`/`outline_width`.
 
