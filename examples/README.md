@@ -10,7 +10,7 @@ directory; edit here, not there.
 
 | Document | What it shows |
 | --- | --- |
-| [simple.map.json](simple.map.json) | The minimal teaching example: one PMTiles vector layer (All The Places cafes, filtered inline style), popup, legend, `provenance`. |
+| [simple.map.json](simple.map.json) | The minimal teaching example: one PMTiles vector layer (All The Places cafes, filtered inline style), tooltip, popup, legend, `provenance`. |
 | [remix.map.json](remix.map.json) | A fork of a map: `derived_from`/provenance links, groups, legend, COG + GeoParquet layers. **Illustrative placeholder URLs** (`*.example.com`) — it pairs with [maps-catalog/](maps-catalog/) and is not meant to render. |
 | [maplibre-extension.map.json](maplibre-extension.map.json) | The MapLibre vendor extension: `maplibre:terrain`, `maplibre:sky`, globe projection; degrades to a flat two-layer map. |
 | [store-locators.map.json](store-locators.map.json) | PMTiles archive + hosted `style.href` + `provenance` at a STAC collection; publisher legend. |

@@ -23,6 +23,13 @@ deferred to 0.2.
   Clients MAY read the old spelling as a legacy alias; publishers MUST
   NOT write it. `examples/remix.map.json` and
   `examples/italy-orthophotos.map.json` are updated.
+- **`popup.trigger` is removed.** Its only job was choosing between
+  click and hover, and a field per behavior — `popup` shown on click,
+  the new `tooltip` shown on hover — replaces the mode switch and lets
+  a layer have both, the common name-on-hover, details-on-click
+  pattern. Same license as the `zoom_range` rename: clients MAY read
+  the 0.1.0 spelling as a legacy alias (`trigger: "hover"` reads as a
+  tooltip); publishers MUST NOT write it. No example used it.
 
 **Changed**
 
@@ -109,6 +116,16 @@ deferred to 0.2.
   covers, as discrete values or `[min, max]` pairs. It pairs with the
   `field` member and completes the legend→filter wiring `field` was
   added for.
+- **`tooltip`**, an optional Layer (and basemap) field with the Popup
+  Object's shape (`attributes` REQUIRED, same labeling rules), shown on
+  hover. Touch-only clients ignore it; the popup still works.
+- **`highlight`**, an optional Layer boolean defaulting to `false`: the
+  client SHOULD indicate the feature under the cursor, in whatever way
+  its renderer offers; one that cannot MUST report the layer
+  `approximated`. The core deliberately does not say how — no
+  `feature-state` dependency — and stable feature ids are what make it
+  reliable. `examples/simple.map.json` gains a `tooltip` as the
+  teaching case.
 - **Reserved names** (memo 12): `bookmarks`, `time` and `active_layer`
   are reserved at the root and undefined in 0.1, as `dimensions` is.
   Reserving is free and stops three implementations coining three
@@ -133,6 +150,13 @@ extension*)
   with namespaced properties plus groups (Felt's shape, which needs no
   new source type and no new style encoding). Promotion to core is the
   plan if it is adopted; parametric geometry stays unsettled.
+- [extensions/popups](extensions/popups) — everything past the core's
+  attributes-on-click/hover: rich content as a MapLibre `format`
+  expression in `popups:content` beside the core `attributes` (which
+  stays the fallback for consumers without the extension),
+  presentation (floating vs docked, anchor, max size, media and link
+  properties), and behavior (trigger customization, multi-layer popup
+  ordering).
 - [extensions/controls](extensions/controls) (memo 4) — a stub for
   application chrome, recording why it is not core.
 

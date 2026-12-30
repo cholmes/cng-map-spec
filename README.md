@@ -234,8 +234,10 @@ document was honoured.
 ### Layer Object
 
 One layer: exactly one source, optional style and presentation fields.
-The `basemap` uses the same object (`slot`, `group`, `popup` and
-`minzoom`/`maxzoom` are ignored on the basemap).
+The `basemap` uses the same object (`slot`, `group`, `popup`,
+`highlight` and `minzoom`/`maxzoom` are ignored on the basemap;
+`tooltip` is honoured — a name on hover over basemap features costs
+nothing and is often the only interaction a basemap needs).
 
 | Field       | Type                                | Description |
 | ----------- | ----------------------------------- | ----------- |
@@ -253,7 +255,9 @@ The `basemap` uses the same object (`slot`, `group`, `popup` and
 | maxzoom     | number                              | Layer hidden from this zoom up (**exclusive**: shown at `zoom < maxzoom`, matching MapLibre style-layer semantics). MUST be > `minzoom` if both are given. |
 | slot        | string                              | Where the layer sits relative to the basemap's labels: `"below-labels"` (default) or `"above-labels"`. `below-labels` is best-effort by architecture — see [Degraded placement](#degraded-placement). |
 | group       | string                              | `id` of a [Group Object](#group-object). A value matching no Group Object is ignored (the layer is ungrouped). |
-| popup       | [Popup Object](#popup-object)       | What to show on feature interaction. Ignored for imagery sources (clients MAY instead offer a pixel-value query for `cog`). |
+| popup       | [Popup Object](#popup-object)       | What to show on click. Ignored for imagery sources (clients MAY instead offer a pixel-value query for `cog`). |
+| tooltip     | [Popup Object](#popup-object)       | Same shape as `popup`, shown on hover. Touch-only clients ignore it. Ignored for imagery sources. |
+| highlight   | boolean                             | Default `false`. The client SHOULD indicate the feature under the cursor; one that cannot MUST report the layer `approximated`. See [Popup Object](#popup-object). |
 | legend      | [Legend Object](#legend-object)     | An authored legend for this layer. |
 
 #### Opacity
@@ -953,10 +957,32 @@ Symbol types (colors are CSS color strings; lengths are CSS pixels):
 
 ### Popup Object
 
+What a layer shows about a feature. Two Layer fields carry this shape:
+`popup`, shown on click (or tap), and `tooltip`, shown on hover. A
+layer may have both — the common pattern is a name on hover and the
+details on click. Clients without hover (touch) ignore `tooltip`; the
+popup still works.
+
 | Field      | Type      | Description |
 | ---------- | --------- | ----------- |
 | attributes | \[string] | **REQUIRED.** Property names to show, in order. Clients label them with the property name unless the data's metadata (e.g. `table:columns`) provides titles/units. |
-| trigger    | string    | `"click"` (default) or `"hover"`. Clients without hover (touch) treat `"hover"` as `"click"`. |
+
+**`popup.trigger` is removed.** Its only job was choosing between
+these two behaviors, and a field per behavior replaces the mode
+switch. Clients MAY read the 0.1.0 spelling as a legacy alias
+(`trigger: "hover"` reads as a tooltip); publishers MUST NOT write it.
+
+**`highlight`** is the third interaction field on the Layer, a boolean
+defaulting to `false`: when `true` the client SHOULD indicate the
+feature under the cursor, in whatever way its renderer offers. The
+core deliberately does not say how — there is no `feature-state`
+dependency — but stable feature ids are what make it reliable; see
+[Feature identity](#feature-identity). A client that cannot indicate
+the feature MUST report the layer [`approximated`](#layer-status).
+
+The core says *what* to show and nothing about presentation or richer
+content — computed labels, docked panels, media, trigger
+customization — which are [extensions/popups](extensions/popups).
 
 ### Link Object
 
@@ -1333,9 +1359,10 @@ Defined here:
 | [filters](extensions/filters) | Draft | A `filters[]` block for **data** filters: which rows to fetch, as opposed to the draw filter a style layer already carries. |
 | [session-delta](extensions/session-delta) | Draft | A canonical fragment encoding of reader session state — camera plus per-layer visibility and opacity — against a referenced document. |
 | [annotations](extensions/annotations) | Draft | Text, arrows, ink and placed images, as an inline GeoJSON FeatureCollection with namespaced properties plus groups. |
+| [popups](extensions/popups) | Draft | Rich popup/tooltip content as expressions, presentation (docked vs floating, media, links), and behavior (triggers, multi-layer ordering). |
 | [controls](extensions/controls) | Stub | Application chrome: which UI controls a viewer draws. Deliberately out of the core. |
 
-The four draft extensions are decisions deferred rather than refused:
+The five draft extensions are decisions deferred rather than refused:
 each is a thing enough peer formats carry that reserving a shape for it
 is worth more than leaving three implementations to coin three. An
 extension that implementations adopt is a candidate to graduate into the

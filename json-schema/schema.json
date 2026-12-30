@@ -327,6 +327,12 @@
         "popup": {
           "$ref": "#/$defs/popup"
         },
+        "tooltip": {
+          "$ref": "#/$defs/popup"
+        },
+        "highlight": {
+          "type": "boolean"
+        },
         "legend": {
           "$ref": "#/$defs/legend"
         }
@@ -1081,12 +1087,6 @@
           "items": {
             "type": "string"
           }
-        },
-        "trigger": {
-          "enum": [
-            "click",
-            "hover"
-          ]
         }
       }
     },
