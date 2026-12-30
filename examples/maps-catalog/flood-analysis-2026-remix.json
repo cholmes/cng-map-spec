@@ -4,9 +4,37 @@
   "id": "flood-analysis-2026-remix",
   "geometry": {
     "type": "Polygon",
-    "coordinates": [[[9.0, 47.7], [10.5, 47.7], [10.5, 48.7], [9.0, 48.7], [9.0, 47.7]]]
+    "coordinates": [
+      [
+        [
+          9.0,
+          47.7
+        ],
+        [
+          10.5,
+          47.7
+        ],
+        [
+          10.5,
+          48.7
+        ],
+        [
+          9.0,
+          48.7
+        ],
+        [
+          9.0,
+          47.7
+        ]
+      ]
+    ]
   },
-  "bbox": [9.0, 47.7, 10.5, 48.7],
+  "bbox": [
+    9.0,
+    47.7,
+    10.5,
+    48.7
+  ],
   "properties": {
     "title": "River flooding, August 2026 (annotated remix)",
     "description": "Fork of the original flood map with field boundaries added.",
@@ -18,25 +46,42 @@
   "assets": {
     "map": {
       "href": "https://maps.example.com/flood-analysis-2026-remix.map.json",
-      "type": "application/vnd.cng-map+json",
+      "type": "application/json",
       "title": "Map document",
-      "roles": ["map"]
+      "roles": [
+        "map",
+        "data"
+      ]
     },
     "thumbnail": {
       "href": "https://maps.example.com/thumbs/flood-analysis-2026-remix.png",
       "type": "image/png",
-      "roles": ["thumbnail"]
+      "roles": [
+        "thumbnail"
+      ]
     }
   },
   "links": [
-    { "href": "./flood-analysis-2026-remix.json", "rel": "self" },
-    { "href": "./collection.json", "rel": "collection" },
+    {
+      "href": "./flood-analysis-2026-remix.json",
+      "rel": "self"
+    },
+    {
+      "href": "./collection.json",
+      "rel": "collection"
+    },
     {
       "href": "https://maps.example.com/flood-analysis-2026.map.json",
       "rel": "derived_from",
-      "type": "application/vnd.cng-map+json"
+      "type": "application/json"
     },
-    { "href": "https://catalog.example.com/collections/flood-2026", "rel": "uses" },
-    { "href": "https://catalog.example.com/collections/fields", "rel": "uses" }
+    {
+      "href": "https://catalog.example.com/collections/flood-2026",
+      "rel": "uses"
+    },
+    {
+      "href": "https://catalog.example.com/collections/fields",
+      "rel": "uses"
+    }
   ]
 }

@@ -1,16 +1,19 @@
 # Cloud-Native Map Specification
 
-- **Title:** Cloud-Native Map (CNG Map)
-- **Version:** 0.1.0 (prototype)
-- **Media type (proposed):** `application/vnd.cng-map+json`
+- **Title:** Cloud-Native Map
+- **Version:** 0.1.0 (strawman — see [Known gaps](#known-gaps))
+- **Media type:** `application/json` (optionally with
+  `profile="https://cholmes.github.io/cng-map-spec/v0.1.0"`); a dedicated
+  media type may be registered if the spec graduates
 - **File suffix:** `.map.json`
 - **JSON Schema:** [json-schema/schema.json](json-schema/schema.json)
 - **Status:** Draft for discussion
 
 A **map document** describes an ordered set of layers over a basemap,
 with styling, an opening view, metadata, and provenance. It is a single
-JSON file that is complete on its own: a client can render it without
-consulting a catalog, a registry, or a second specification.
+JSON file that is **resolvable from the document alone**: every reference
+is a direct URL — no catalog lookup, no registry of service profiles, no
+capabilities document, and no second specification to implement.
 
 It is what [OGC Web Map Context](https://www.ogc.org/standards/wmc/) and
 [OWS Context](https://www.ogc.org/standards/owc/) aimed at, rebuilt for
@@ -32,8 +35,8 @@ resources with clone/uses lineage).
 
 This spec is independent of STAC but designed to compose with it:
 
-1. **Provenance**: a layer's optional `data` object points at the STAC
-   Item or Collection its source came from.
+1. **Provenance**: a layer's optional `provenance` object points at the
+   STAC Item or Collection its source came from.
 2. **Cataloging maps**: the recommended way to publish many maps is a
    STAC Collection whose Items each carry a map document as an asset with
    role `map` (see [Best practice: a maps catalog](#best-practice-a-maps-catalog)).
@@ -44,37 +47,58 @@ This spec is independent of STAC but designed to compose with it:
    extension does. That extension is best understood as the *inline
    profile* of this spec; see [Inline profile](#inline-profile-stac).
 
+## General rules
+
+- **Unknown fields MUST be ignored** by clients. This is what makes
+  extension and minor-version evolution possible.
+- **Version tolerance**: documents with the same major version are
+  compatible; a client built for `0.1.x` SHOULD open a `0.2.x` document,
+  ignoring fields it does not know. (During `0.x`, minor versions play
+  the major-version role.)
+- **Relative references** (`source.href`, `style.href`,
+  `provenance.href`, link `href`s, legend image `href`s) resolve against
+  the map's `self` link if present, otherwise against the URL the
+  document was retrieved from. Clients that fork or re-save a map to a
+  new location MUST absolutize all relative references first.
+- **Unsupported source types**: a client that does not support a source
+  type SHOULD skip the layer and inform the user, and MUST NOT fail the
+  whole map.
+
 ## Map Object
 
 The root of a map document.
 
-| Field         | Type                              | Description |
-| ------------- | --------------------------------- | ----------- |
-| cng_map_version | string                          | **REQUIRED.** The version of this spec the document conforms to, e.g. `"0.1.0"`. |
-| type          | string                            | **REQUIRED.** MUST be `"Map"`. |
-| id            | string                            | Identifier for the map, unique within its publisher. |
-| title         | string                            | **REQUIRED.** Human-readable title. |
-| description   | string                            | Description; [CommonMark](https://commonmark.org/) MAY be used. |
-| attribution   | string                            | Map-level attribution (HTML or plain text). Per-layer attribution goes on layers. |
-| license       | string                            | License of the map composition itself (SPDX identifier or `other`), not of the underlying data. |
-| created       | string                            | RFC 3339 creation time. |
-| updated       | string                            | RFC 3339 last-update time. |
-| keywords      | \[string]                         | Keywords for discovery. |
-| view          | [View Object](#view-object)       | The opening camera. Defaults: computed from `extent.bbox`, else from layer extents, else world. |
-| extent        | [Extent Object](#extent-object)   | Constraints on where/how far the reader can navigate. |
-| projection    | string                            | Projection as an authority code, e.g. `"EPSG:3857"`. Default: clients choose (typically Web Mercator or globe). |
-| basemap       | [Layer Object](#layer-object)     | The basemap, drawn below all `layers`. Uses the same Layer shape; commonly a `maplibre-style` or `xyz` source. |
-| layers        | \[[Layer Object](#layer-object)]  | **REQUIRED.** Overlay layers, bottom to top. MAY be empty only if `basemap` is present. |
-| groups        | \[[Group Object](#group-object)]  | Layer groups, for layer-switcher structure and exclusive visibility. |
-| legend        | [Legend Object](#legend-object)   | An authored map-level legend. Per-layer legends go on layers. |
-| links         | \[[Link Object](#link-object)]    | Typed relations: provenance, self, thumbnail, etc. |
+| Field       | Type                              | Description |
+| ----------- | --------------------------------- | ----------- |
+| map_version | string                            | **REQUIRED.** The version of this spec the document conforms to, e.g. `"0.1.0"`. |
+| type        | string                            | **REQUIRED.** MUST be `"Map"`. |
+| id          | string                            | Identifier for the map, unique within its publisher. |
+| title       | string                            | **REQUIRED.** Human-readable title. |
+| description | string                            | Description; [CommonMark](https://commonmark.org/) MAY be used. |
+| attribution | string                            | Map-level attribution. Per-layer attribution goes on layers. |
+| license     | string                            | License of the map composition itself (SPDX identifier or `other`), not of the underlying data. |
+| created     | string                            | RFC 3339 creation time. |
+| updated     | string                            | RFC 3339 last-update time. |
+| keywords    | \[string]                         | Keywords for discovery. |
+| view        | [View Object](#view-object)       | The opening camera. Default: fit `extent.bbox` if present, else the union of layer `bbox` values that are present, else the world. |
+| extent      | [Extent Object](#extent-object)   | Constraints on where/how far the reader can navigate. |
+| projection  | string                            | Projection as an authority code, e.g. `"EPSG:3857"`. Default: `"EPSG:3857"` (clients MAY present Web Mercator content on a globe). `view.zoom` and all `minzoom`/`maxzoom` fields are defined against the WebMercatorQuad tiling scheme regardless of display projection. |
+| basemap     | [Layer Object](#layer-object)     | The basemap. Uses the same Layer shape; commonly a `maplibre-style` or `xyz` source. See [Rendering](#rendering-a-map-document) for how overlays interleave with basemap labels. |
+| layers      | \[[Layer Object](#layer-object)]  | Overlay layers, bottom to top. REQUIRED unless `basemap` is present; MAY be omitted or empty only if `basemap` is present. |
+| groups      | \[[Group Object](#group-object)]  | Layer groups, for layer-switcher structure and exclusive visibility. Switcher order follows this array. |
+| legend      | [Legend Object](#legend-object)   | An authored map-level legend. If both this and per-layer legends are present, clients show this first, then the legends of visible layers. |
+| links       | \[[Link Object](#link-object)]    | Typed relations: provenance, self, thumbnail, etc. |
+
+3D terrain, sky and fog are out of scope for v0.1 (a `maplibre-style`
+basemap's own terrain is ignored, see [Style Object](#style-object));
+`view.pitch` still applies, e.g. for tilted views of extruded data.
 
 ### View Object
 
 | Field   | Type      | Description |
 | ------- | --------- | ----------- |
 | center  | \[number] | **REQUIRED.** `[longitude, latitude]` in WGS 84. |
-| zoom    | number    | **REQUIRED.** Web map zoom level (0–24, WebMercatorQuad convention). |
+| zoom    | number    | **REQUIRED.** Zoom level (0–24, WebMercatorQuad). |
 | bearing | number    | Degrees clockwise from north. Default `0`. |
 | pitch   | number    | Degrees from nadir. Default `0`. |
 
@@ -84,14 +108,15 @@ Constraints on the reader's navigation, distinct from the opening `view`.
 
 | Field   | Type      | Description |
 | ------- | --------- | ----------- |
-| bbox    | \[number] | Maximum bounds `[west, south, east, north]` in WGS 84. Clients SHOULD prevent panning beyond it. |
-| minzoom | number    | Minimum zoom the reader can reach. |
-| maxzoom | number    | Maximum zoom the reader can reach. |
+| bbox    | \[number] | Maximum bounds in WGS 84, 4 or 6 numbers as in STAC. Clients SHOULD prevent panning beyond it. |
+| minzoom | number    | Minimum zoom the reader can reach (**inclusive**). |
+| maxzoom | number    | Maximum zoom the reader can reach (**inclusive** — the reader can zoom *to* this level). MUST be ≥ `minzoom`. |
 
 ### Layer Object
 
 One layer: exactly one source, optional style and presentation fields.
-The `basemap` uses the same object.
+The `basemap` uses the same object (`slot`, `group`, `popup` and
+`minzoom`/`maxzoom` are ignored on the basemap).
 
 | Field       | Type                                | Description |
 | ----------- | ----------------------------------- | ----------- |
@@ -99,48 +124,59 @@ The `basemap` uses the same object.
 | title       | string                              | Human-readable title, e.g. for a layer switcher. Defaults to `id`. |
 | description | string                              | Description; CommonMark MAY be used. |
 | attribution | string                              | Attribution shown while the layer is visible. |
+| bbox        | \[number]                           | The layer's spatial extent in WGS 84 (4 or 6 numbers). Editors SHOULD write it at save time; it feeds the default `view` and catalog records without fetching sources. |
 | source      | [Source Object](#source-object)     | **REQUIRED.** Where the layer's data or imagery comes from. |
-| data        | [Data Link Object](#data-link-object) | Catalog provenance: the STAC Item/Collection this source came from. |
-| style       | [Style Object](#style-object)       | Drawing rules for data sources. MUST NOT be given for sources that deliver rendered imagery (`xyz` raster, `wms`, `wmts`, `cog` with its own rendering, `maplibre-style`). |
-| opacity     | number                              | 0–1, default `1`. |
+| provenance  | [Provenance Object](#provenance-object) | Catalog provenance: the STAC Item/Collection this source came from. |
+| style       | [Style Object](#style-object)       | Drawing rules. Applies only to sources that deliver **data** (vector tiles, GeoJSON, GeoParquet, FlatGeobuf). MUST NOT be given where the source delivers rendered imagery (raster tiles, WMS/WMTS images, COGs, complete styles). See `data_type` on tiled sources. |
+| opacity     | number                              | 0–1, default `1`. Multiplies the `*-opacity` paint properties of every style layer this layer expands to (`fill-opacity`, `line-opacity`, `circle-opacity` and `circle-stroke-opacity`, `raster-opacity`, `icon-opacity` and `text-opacity`, …). Where an opacity is itself an expression, clients wrap it in a multiplication; where that is impossible (e.g. a whole `maplibre-style` basemap), clients MAY approximate or ignore it. |
 | visible     | boolean                             | Whether the layer is shown when the map loads. Default `true`. |
-| minzoom     | number                              | Layer hidden below this zoom (inclusive). |
-| maxzoom     | number                              | Layer hidden at and above this zoom (exclusive), matching MapLibre semantics. |
-| group       | string                              | `id` of a [Group Object](#group-object). |
-| popup       | [Popup Object](#popup-object)       | What to show on feature click/hover. |
+| minzoom     | number                              | Layer hidden below this zoom (**inclusive**: shown at `zoom >= minzoom`). |
+| maxzoom     | number                              | Layer hidden from this zoom up (**exclusive**: shown at `zoom < maxzoom`, matching MapLibre style-layer semantics). MUST be > `minzoom` if both are given. |
+| slot        | string                              | Where the layer sits relative to the basemap's labels: `"below-labels"` (default) or `"above-labels"`. See [Rendering](#rendering-a-map-document). |
+| group       | string                              | `id` of a [Group Object](#group-object). A value matching no Group Object is ignored (the layer is ungrouped). |
+| popup       | [Popup Object](#popup-object)       | What to show on feature interaction. Ignored for imagery sources (clients MAY instead offer a pixel-value query for `cog`). |
 | legend      | [Legend Object](#legend-object)     | An authored legend for this layer. |
 
 ### Source Object
 
 A tagged union on `type`. v0.1.0 defines the following types; the set is
-closed per spec version (new types arrive by revision, not by
-registration — see the design doc for why OWS Context's open "offerings"
-model is the anti-pattern here).
-
-| `type`           | Description | Additional fields |
-| ---------------- | ----------- | ----------------- |
-| `pmtiles`        | A [PMTiles](https://protomaps.com/docs/pmtiles) archive (vector or raster). | `layers` (\[string], optional: source-layers to use) |
-| `tilejson`       | A [TileJSON](https://github.com/mapbox/tilejson-spec) document. | — |
-| `xyz`            | A `{z}/{x}/{y}` tile URL template (raster or vector by `format`). | `format` (`"png"`, `"jpeg"`, `"webp"`, `"mvt"`; default raster), `minzoom`, `maxzoom`, `bounds`, `scheme` (`"xyz"`\|`"tms"`), `servers` (\[string], substituted for `{s}`) |
-| `cog`            | A [Cloud-Optimized GeoTIFF](https://cogeo.org). | `bands` (\[int]), `rescale` (\[\[min,max]]), `colormap` / render parameters — RECOMMENDED to follow the [STAC render extension](https://github.com/stac-extensions/render) field names |
-| `geojson`        | A GeoJSON document (by URL or inline). | `data` (inline GeoJSON object, alternative to `href`) |
-| `geoparquet`     | A [GeoParquet](https://geoparquet.org) file. | — |
-| `flatgeobuf`     | A [FlatGeobuf](https://flatgeobuf.org) file. | — |
-| `wms`            | An OGC WMS endpoint. | `layers` (\[string], **required**), `styles` (\[string]), `format`, `transparent`, `dimensions` (object) |
-| `wmts`           | An OGC WMTS endpoint. | `layer` (string, **required**), `style`, `tile_matrix_set`, `dimensions` (object) |
-| `maplibre-style` | A complete [MapLibre style](https://maplibre.org/maplibre-style-spec/) rendered whole (typically a basemap). | — |
+**closed per spec version** — new types arrive by revision, not by
+registration. (OWS Context's open "offerings" registry is the
+anti-pattern: it put a dispatch table between the document and the first
+pixel.)
 
 All types:
 
 | Field | Type   | Description |
 | ----- | ------ | ----------- |
-| type  | string | **REQUIRED.** One of the types above. |
-| href  | string | **REQUIRED** (except `geojson` with inline `data`). Absolute URL, or relative to the map document's location. |
+| type  | string | **REQUIRED.** One of the types below. |
+| href  | string | **REQUIRED** (except `geojson` with inline `data`). Absolute URL, or relative to the map document (see [General rules](#general-rules)). |
 
-A client that does not support a source type SHOULD skip the layer and
-inform the user, and MUST NOT fail the whole map.
+| `type`           | Description | Additional fields |
+| ---------------- | ----------- | ----------------- |
+| `pmtiles`        | A [PMTiles](https://protomaps.com/docs/pmtiles) archive. | `data_type` (`"vector"`\|`"raster"`, RECOMMENDED — lets validators and clients know whether a `style` applies without fetching the header), `source_layers` (\[string], optional: restricts which of the archive's source-layers are used, both for default portrayal and style binding) |
+| `tilejson`       | A [TileJSON](https://github.com/mapbox/tilejson-spec) document. | `data_type` (`"vector"`\|`"raster"`, RECOMMENDED) |
+| `xyz`            | A `{z}/{x}/{y}` tile URL template. | `format` (`"png"`, `"jpeg"`, `"webp"` = raster; `"mvt"` = vector; default raster), `min_tile_zoom` / `max_tile_zoom` (zooms for which tiles exist, both **inclusive**; clients overzoom above `max_tile_zoom`), `bounds` (\[number], 4), `scheme` (`"xyz"`\|`"tms"`), `servers` (\[string], substituted for `{s}`) |
+| `cog`            | A [Cloud-Optimized GeoTIFF](https://cogeo.org). | All fields of the [STAC render extension](https://github.com/stac-extensions/render)'s Render Object except `assets` MAY be used (`bidx`, `rescale`, `nodata`, `colormap_name`, `colormap`, `color_formula`, `expression`, `resampling`, …), with the same meanings. See [Rendering COGs](#rendering-cogs). |
+| `geojson`        | A GeoJSON document. | `data` (inline GeoJSON object, alternative to `href`) |
+| `geoparquet`     | A [GeoParquet](https://geoparquet.org) file. | — |
+| `flatgeobuf`     | A [FlatGeobuf](https://flatgeobuf.org) file. | — |
+| `wms`            | An OGC WMS endpoint (delivers imagery). | `layers` (\[string], **required** — the protocol's own name), `styles` (\[string]), `format`, `transparent`, `dimensions` (object) |
+| `wmts`           | An OGC WMTS endpoint (delivers imagery). | `layer` (string, **required**), `style`, `tile_matrix_set`, `dimensions` (object) |
+| `maplibre-style` | A complete [MapLibre style](https://maplibre.org/maplibre-style-spec/) rendered whole (typically a basemap). | — |
 
-### Data Link Object
+#### Rendering COGs
+
+Clients SHOULD render `cog` sources client-side; the render parameters
+are **portrayal hints, not a service contract**. A client MAY instead use
+a tiling service that honors the same parameters (e.g. titiler), but the
+document does not name one — a map whose COGs must be served by a
+specific tiler is not portable. Note the asymmetry this creates by
+design: a raster layer's portrayal lives in its `source` (render
+parameters), a vector layer's in `style`; editors restyle rasters by
+editing the source object.
+
+### Provenance Object
 
 Optional catalog provenance for a layer. Clients never need it to render;
 it exists for attribution, freshness (re-resolving a moved asset), and
@@ -159,16 +195,18 @@ Drawing rules for a data source. Exactly one of `href` and `layers`.
 | Field  | Type      | Description |
 | ------ | --------- | ----------- |
 | href   | string    | URL of a MapLibre style document. |
-| layers | \[object] | Inline [MapLibre style layers](https://maplibre.org/maplibre-style-spec/layers/). |
+| layers | \[object] | Inline [MapLibre style layers](https://maplibre.org/maplibre-style-spec/layers/) (at least one). |
 
 MapLibre style JSON is the single style encoding of this spec. From a
 referenced style document, **only `layers`, `sprite`, `glyphs` and
 `font-faces` apply**; `sources`, `center`, `zoom`, `bearing`, `pitch`,
-`projection`, `terrain`, `sky` and `light` are ignored (the Layer's
-`source` replaces the style's sources). Binding rules:
+`projection`, `terrain`, `sky` and `light` are ignored.
+
+**Binding rules** (which style layers draw the source):
 
 - If the source has named layers (vector tiles), only style layers whose
-  `source-layer` exists in the data apply.
+  `source-layer` exists in the data apply — tested against the data
+  itself, further restricted by `source_layers` when given.
 - If the source is a single set of features (GeoJSON, GeoParquet,
   FlatGeobuf), `source-layer` is ignored and all style layers that can
   draw the data apply.
@@ -178,16 +216,34 @@ same data. Style-layer `minzoom`/`maxzoom`/`visibility` apply in addition
 to the Layer Object's fields. If no `style` is given for a data source,
 clients use a default portrayal.
 
+**Merge rules** (how multiple layers' styles become one rendered map):
+
+1. **Ids**: clients MUST namespace each applied style layer's `id` to a
+   document-unique value; `<layer.id>:<style-layer.id>` is RECOMMENDED.
+   (Two Layer Objects may reference the same stylesheet.)
+2. **Sources**: a style layer's `source` is ignored and replaced by the
+   Layer Object's source; stylesheets SHOULD omit `source`.
+3. **Glyphs**: a MapLibre map has a single `glyphs` template. Precedence:
+   the basemap's `glyphs`, else the first layer (in `layers` order) whose
+   stylesheet declares one. `font-faces` entries from all stylesheets
+   merge, and are the portable way to ship fonts with a style.
+4. **Sprites**: clients merge sprites using MapLibre's multi-sprite form,
+   assigning each stylesheet's sprite the owning `layer.id` as its sprite
+   id and rewriting string-literal `icon-image`/`fill-pattern`/
+   `line-pattern` values accordingly. Icon names built from expressions
+   cannot be rewritten — a known limitation; stylesheet authors SHOULD
+   use literal names.
+
 ### Group Object
 
-| Field          | Type   | Description |
-| -------------- | ------ | ----------- |
-| id             | string | **REQUIRED.** Referenced by Layer `group`. |
-| title          | string | Title for the layer switcher. |
-| visibilityMode | string | `"independent"` (default): layers toggle freely. `"exclusive"`: at most one layer in the group is visible; turning one on turns the others off. |
+| Field           | Type   | Description |
+| --------------- | ------ | ----------- |
+| id              | string | **REQUIRED.** Referenced by Layer `group`. |
+| title           | string | Title for the layer switcher. |
+| visibility_mode | string | `"independent"` (default): layers toggle freely. `"exclusive"`: at most one layer in the group is visible. If more than one member is `visible` when the map loads, clients MUST show only the **last in `layers` order**. An exclusive group MAY have no visible layer (the user can turn the last one off). |
 
 Groups structure the layer switcher only; render order is always the
-`layers` array.
+`layers` array (members of a group need not be contiguous).
 
 ### Legend Object
 
@@ -198,47 +254,94 @@ derive entries from styles, but a provided legend takes precedence.
 | Field   | Type       | Description |
 | ------- | ---------- | ----------- |
 | title   | string     | Legend title (often the unit). |
-| entries | \[[Legend Entry](#legend-entry)] | **REQUIRED.** |
+| entries | \[[Legend Entry](#legend-entry)] | **REQUIRED,** at least one. |
 
 #### Legend Entry
 
 | Field  | Type   | Description |
 | ------ | ------ | ----------- |
 | label  | string | **REQUIRED.** |
-| symbol | object | **REQUIRED.** Tagged union on `type`: `fill` (`color`, `outline`), `line` (`color`, `width`, `dash`), `circle` (`color`, `radius`, `outline`), `gradient` (`stops: [{color, value?}]`), `image` (`href`). |
+| symbol | object | **REQUIRED.** Tagged union on `type`, below. |
+
+Symbol types (colors are CSS color strings; lengths are CSS pixels):
+
+| `type`     | Required fields | Optional fields |
+| ---------- | --------------- | ---------------- |
+| `fill`     | `color`         | `outline` (color) |
+| `line`     | `color`         | `width` (number, default 2), `dash` (\[number], as MapLibre `line-dasharray`) |
+| `circle`   | `color`         | `radius` (number, default 5), `outline` (color) |
+| `gradient` | `stops` (\[{`color`, `value`?}], ≥ 2, in order) | — (`value` labels the stop; give it on all stops or none) |
+| `image`    | `href`          | — |
 
 ### Popup Object
 
 | Field      | Type      | Description |
 | ---------- | --------- | ----------- |
-| attributes | \[string] | Property names to show, in order. Clients label them with the property name unless the data's metadata (e.g. `table:columns`) provides titles/units. |
+| attributes | \[string] | **REQUIRED.** Property names to show, in order. Clients label them with the property name unless the data's metadata (e.g. `table:columns`) provides titles/units. |
+| trigger    | string    | `"click"` (default) or `"hover"`. |
 
 ### Link Object
 
 Same shape as a STAC link: `href`, `rel`, `type`, `title`.
 
-Relation types with defined meaning here:
+Relation types with defined meaning here (`derived_from` is shared with
+STAC; `uses` is **coined by this spec**, not IANA-registered):
 
 | rel            | Meaning |
 | -------------- | ------- |
-| `self`         | Canonical URL of this map document. |
-| `derived_from` | The map document this map was forked/remixed from. |
-| `uses`         | A dataset (STAC Item/Collection or other record) used by this map. Clients and catalogs can build the dependency graph from these; publishers SHOULD include one per distinct `data.href`. |
+| `self`         | Canonical URL of this map document. Also the base for relative references. |
+| `derived_from` | The map document this map was forked/remixed from. Publishers SHOULD set `type` so crawlers don't mistake the target for a STAC Item. |
+| `uses`         | A dataset (STAC Item/Collection or other record) used by this map. Publishers SHOULD include one per distinct `provenance.href`, with `type` set. |
 | `thumbnail`    | A preview image. |
 | `license`      | Full license text. |
 | `describedby`  | A landing/about page for the map. |
+
+## Rendering a map document
+
+The normative client algorithm:
+
+1. **Basemap.** Resolve the basemap layer. For a `maplibre-style` source,
+   load the style whole (its `center`/`zoom`/`bearing`/`pitch`/`terrain`/
+   `sky`/`light` are ignored; everything else applies). For other source
+   types, synthesize a minimal style around the source. Record the index
+   of the basemap style's **first `symbol` layer**: this is the
+   *label boundary*.
+2. **Overlays, bottom to top.** For each entry of `layers`:
+   a. Resolve the source; if the type is unsupported, skip the layer and
+      surface a warning.
+   b. Resolve the style (fetch `href` or take inline `layers`); apply the
+      binding rules; if the layer has no style and a data source, use a
+      default portrayal.
+   c. Apply the merge rules (namespaced ids, source substitution, glyph
+      precedence, sprite namespacing).
+   d. Apply Layer `opacity`, `visible`, `minzoom`/`maxzoom`.
+   e. Insert the resulting style layers **before the label boundary** if
+      `slot` is `"below-labels"` (default), or after all basemap layers
+      if `"above-labels"`. Overlays keep their own relative order within
+      each slot.
+3. **Groups.** Enforce exclusive visibility (last visible member wins).
+4. **Camera and limits.** Apply `view` (or its default), then `extent` as
+   navigation constraints (`extent.maxzoom` is the highest *reachable*
+   zoom, inclusive).
+5. **UI.** Build the layer switcher from `groups` order then ungrouped
+   layers in `layers` order (top-most first is conventional); show
+   attribution of all visible layers; show the map-level legend, then
+   visible layers' legends; wire popups per layer.
 
 ## Best practice: a maps catalog
 
 To publish a collection of maps, use a STAC Collection whose Items each
 represent one map:
 
-- The Item's `assets` include the map document with role `map` and type
-  `application/vnd.cng-map+json`, and a `thumbnail`.
+- The Item's `assets` include the map document with roles
+  `["map", "data"]` (the `map` role is coined here; `data` keeps
+  role-blind browsers surfacing it) and type `application/json`, and a
+  `thumbnail`.
 - The Item's geometry/bbox is the map's `extent.bbox` (or the union of
-  layer extents), and `datetime` is the map's `updated` time.
-- The Item mirrors the map's `derived_from`/`uses` links, so lineage is
-  visible to STAC tooling without fetching the map document.
+  layer `bbox` values), and `datetime` is the map's `updated` time.
+- The Item mirrors the map's `derived_from`/`uses` links (with `type`
+  set), so lineage is visible to STAC tooling without fetching the map
+  document.
 
 This gives maps the same discovery, search, APIs and browsers as data —
 a maps tree beside the data tree, with no new catalog machinery.
@@ -256,17 +359,57 @@ Layer's `source` is replaced by exactly one document-local reference:
 | link   | `id` of a link in the containing document (per web-map-links). |
 | render | Key of a render (render extension) in the containing document. |
 
-Keys survive copying, moving and URL re-signing of the containing
-document — which is why inline mode exists. The
+Relative references resolve against the **containing document's**
+location. Keys survive copying, moving and URL re-signing of the
+containing document — which is why inline mode exists. The
 [stac-extensions/maps](https://github.com/stac-extensions/maps)
-extension defines this embedding today (with `dimensions` and
-resolution-based visibility ranges as documented there); the intent is to
-converge it with this spec so one object model serves both modes.
+extension defines this embedding today; the intent is to converge so one
+object model serves both modes.
 
-Known divergences to reconcile (v0.1): this spec uses `minzoom`/`maxzoom`
-(web-renderer-native) where the STAC extension uses ground resolution in
-m/px (projection-independent); this spec has `basemap`, `groups`,
-`legend`, `popup` and provenance links, which the extension does not yet.
+Divergences and conversion rules (v0.1):
+
+- **Zoom vs resolution.** This spec uses `minzoom`/`maxzoom`
+  (WebMercatorQuad zoom levels); the extension uses `min_resolution`/
+  `max_resolution` in ground meters per CSS pixel. Conversion:
+  `resolution = 156543.03392 × cos(latitude) / 2^zoom`, evaluated at the
+  latitude of `view.center` (or the center of the extent). If both
+  spellings appear in one object, the resolution fields win.
+- **Projection.** `projection` ≡ the extension's `proj:code`;
+  `proj:wkt2`/`proj:projjson`-only projections have no standalone
+  equivalent and are dropped on conversion.
+- **View.** The extension has no `view` (only `bbox`): converting
+  standalone → inline loses `center`/`zoom`/`bearing`/`pitch`.
+- **Reserved names.** `dimensions` (map-level non-spatial dimension
+  defaults, keyed on `cube:dimensions` names) and `roles` (`"default"`
+  marks the default map among several) are the extension's fields; this
+  spec reserves both names for future alignment and defines neither in
+  v0.1.
+- **Styles.** The extension allows any stylesheet media type; this spec
+  is MapLibre-only. Converting extension → standalone MUST reject
+  non-MapLibre stylesheet `type`s.
+- **Basemap.** The extension has no basemap slot (a basemap is just the
+  bottom layer, usually an embedded link). Converting inline → standalone
+  MAY promote the bottom layer to `basemap`, but that is a heuristic, not
+  a rule.
+- This spec's `groups`, `legend`, `popup`, `slot` and provenance links
+  have no extension equivalent yet.
+
+## Known gaps
+
+Named here so reviewers don't have to find them:
+
+- The sprite-merge rule can't rewrite icon names built from expressions.
+- Basemap label interleaving keys on "first `symbol` layer," which is a
+  heuristic; styles with non-label symbols low in the stack will
+  misplace the boundary. A style-declared label boundary (e.g. a slot
+  convention in basemap styles) would be better.
+- `cog` portrayal assumes a client-side renderer; there is no portable
+  way to delegate to a tiler.
+- Antimeridian-crossing `bbox`/`extent` behavior is unspecified.
+- Non-spatial dimensions (`time` sliders etc.) are deferred; the interim
+  pattern is dated layers in an exclusive group.
+- Filters need no field: MapLibre style layers carry `filter`, so a
+  shared filtered view is just a style.
 
 ## Design notes
 

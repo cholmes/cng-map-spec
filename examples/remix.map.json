@@ -1,5 +1,5 @@
 {
-  "cng_map_version": "0.1.0",
+  "map_version": "0.1.0",
   "type": "Map",
   "id": "flood-analysis-2026-remix",
   "title": "River flooding, August 2026 (annotated remix)",
@@ -9,11 +9,19 @@
   "created": "2026-12-30T12:00:00Z",
   "updated": "2026-12-30T15:30:00Z",
   "view": {
-    "center": [9.75, 48.2],
+    "center": [
+      9.75,
+      48.2
+    ],
     "zoom": 10
   },
   "extent": {
-    "bbox": [9.0, 47.7, 10.5, 48.7],
+    "bbox": [
+      9.0,
+      47.7,
+      10.5,
+      48.7
+    ],
     "minzoom": 7,
     "maxzoom": 16
   },
@@ -25,15 +33,15 @@
       "type": "xyz",
       "href": "https://tiles.example.com/satellite/{z}/{x}/{y}.webp",
       "format": "webp",
-      "maxzoom": 18
+      "max_tile_zoom": 18
     },
-    "attribution": "© Example Imagery"
+    "attribution": "\u00a9 Example Imagery"
   },
   "groups": [
     {
       "id": "flood",
       "title": "Flood extent",
-      "visibilityMode": "exclusive"
+      "visibility_mode": "exclusive"
     }
   ],
   "layers": [
@@ -44,16 +52,29 @@
       "source": {
         "type": "cog",
         "href": "https://data.example.com/flood/2026-08-15/extent.tif",
-        "bands": [1],
-        "rescale": [[0, 1]],
+        "rescale": [
+          [
+            0,
+            1
+          ]
+        ],
         "colormap_name": "blues",
-        "nodata": 0
+        "nodata": 0,
+        "bidx": [
+          1
+        ]
       },
-      "data": {
+      "opacity": 0.7,
+      "provenance": {
         "href": "https://catalog.example.com/collections/flood-2026/items/2026-08-15",
         "asset": "extent"
       },
-      "opacity": 0.7
+      "bbox": [
+        9.0,
+        47.7,
+        10.5,
+        48.7
+      ]
     },
     {
       "id": "flood-aug-22",
@@ -63,54 +84,86 @@
       "source": {
         "type": "cog",
         "href": "https://data.example.com/flood/2026-08-22/extent.tif",
-        "bands": [1],
-        "rescale": [[0, 1]],
+        "rescale": [
+          [
+            0,
+            1
+          ]
+        ],
         "colormap_name": "blues",
-        "nodata": 0
+        "nodata": 0,
+        "bidx": [
+          1
+        ]
       },
-      "data": {
+      "opacity": 0.7,
+      "provenance": {
         "href": "https://catalog.example.com/collections/flood-2026/items/2026-08-22",
         "asset": "extent"
       },
-      "opacity": 0.7
+      "bbox": [
+        9.0,
+        47.7,
+        10.5,
+        48.7
+      ]
     },
     {
       "id": "fields",
       "title": "Field boundaries",
-      "attribution": "© Example Cadastre",
+      "attribution": "\u00a9 Example Cadastre",
       "source": {
         "type": "geoparquet",
         "href": "https://data.example.com/fields/fields.parquet"
-      },
-      "data": {
-        "href": "https://catalog.example.com/collections/fields",
-        "asset": "data"
       },
       "style": {
         "href": "https://catalog.example.com/collections/fields/styles/outline.json"
       },
       "minzoom": 11,
       "popup": {
-        "attributes": ["crop", "area_ha"]
-      }
+        "attributes": [
+          "crop",
+          "area_ha"
+        ]
+      },
+      "provenance": {
+        "href": "https://catalog.example.com/collections/fields",
+        "asset": "data"
+      },
+      "bbox": [
+        9.0,
+        47.7,
+        10.5,
+        48.7
+      ]
     }
   ],
   "legend": {
     "title": "Flood depth",
     "entries": [
       {
-        "label": "Shallow → deep",
+        "label": "Shallow \u2192 deep",
         "symbol": {
           "type": "gradient",
           "stops": [
-            { "color": "#deebf7", "value": 0 },
-            { "color": "#08519c", "value": 1 }
+            {
+              "color": "#deebf7",
+              "value": 0
+            },
+            {
+              "color": "#08519c",
+              "value": 1
+            }
           ]
         }
       },
       {
         "label": "Field boundary",
-        "symbol": { "type": "line", "color": "#f2c200", "width": 2 }
+        "symbol": {
+          "type": "line",
+          "color": "#f2c200",
+          "width": 2
+        }
       }
     ]
   },
@@ -118,12 +171,12 @@
     {
       "href": "https://maps.example.com/flood-analysis-2026-remix.map.json",
       "rel": "self",
-      "type": "application/vnd.cng-map+json"
+      "type": "application/json"
     },
     {
       "href": "https://maps.example.com/flood-analysis-2026.map.json",
       "rel": "derived_from",
-      "type": "application/vnd.cng-map+json",
+      "type": "application/json",
       "title": "River flooding, August 2026"
     },
     {

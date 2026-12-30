@@ -1,5 +1,5 @@
 {
-  "cng_map_version": "0.1.0",
+  "map_version": "0.1.0",
   "type": "Map",
   "id": "coffee-east-village",
   "title": "Coffee in the East Village",
@@ -7,9 +7,15 @@
   "license": "CC-BY-4.0",
   "created": "2026-12-30T12:00:00Z",
   "updated": "2026-12-30T12:00:00Z",
-  "keywords": ["coffee", "nyc"],
+  "keywords": [
+    "coffee",
+    "nyc"
+  ],
   "view": {
-    "center": [-73.985, 40.727],
+    "center": [
+      -73.985,
+      40.727
+    ],
     "zoom": 14
   },
   "basemap": {
@@ -24,16 +30,14 @@
     {
       "id": "coffee-shops",
       "title": "Coffee Shops",
-      "attribution": "© Example Open Data",
+      "attribution": "\u00a9 Example Open Data",
       "source": {
         "type": "pmtiles",
         "href": "https://data.example.com/nyc/coffee.pmtiles",
-        "layers": ["shops"]
-      },
-      "data": {
-        "href": "https://catalog.example.com/collections/nyc-coffee",
-        "type": "application/json",
-        "asset": "pmtiles"
+        "data_type": "vector",
+        "source_layers": [
+          "shops"
+        ]
       },
       "style": {
         "layers": [
@@ -51,23 +55,42 @@
         ]
       },
       "popup": {
-        "attributes": ["name", "roaster", "opened"]
+        "attributes": [
+          "name",
+          "roaster",
+          "opened"
+        ]
       },
       "legend": {
         "entries": [
           {
             "label": "Coffee shop",
-            "symbol": { "type": "circle", "color": "#D9664E", "radius": 6 }
+            "symbol": {
+              "type": "circle",
+              "color": "#D9664E",
+              "radius": 6
+            }
           }
         ]
-      }
+      },
+      "provenance": {
+        "href": "https://catalog.example.com/collections/nyc-coffee",
+        "type": "application/json",
+        "asset": "pmtiles"
+      },
+      "bbox": [
+        -74.01,
+        40.72,
+        -73.97,
+        40.735
+      ]
     }
   ],
   "links": [
     {
       "href": "https://maps.example.com/coffee-east-village.map.json",
       "rel": "self",
-      "type": "application/vnd.cng-map+json"
+      "type": "application/json"
     },
     {
       "href": "https://catalog.example.com/collections/nyc-coffee",
