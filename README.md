@@ -78,7 +78,7 @@ The root of a map document.
 | id          | string                            | Identifier for the map, unique within its publisher. |
 | title       | string                            | **REQUIRED.** Human-readable title. |
 | description | string                            | Description; [CommonMark](https://commonmark.org/) MAY be used. |
-| attribution | string                            | Map-level attribution. Per-layer attribution goes on layers. |
+| attribution | string                            | Map-level attribution. Per-layer attribution goes on layers. Renderers collect attribution from sources and so have no home for this one: surfacing it is the embedding application's job. |
 | license     | string                            | License of the map composition itself (SPDX identifier or `other`), not of the underlying data. |
 | created     | string                            | RFC 3339 creation time. |
 | updated     | string                            | RFC 3339 last-update time. |
@@ -88,11 +88,18 @@ The root of a map document.
 | extent      | [Extent Object](#extent-object)   | Constraints on where/how far the reader can navigate. |
 | projection  | string                            | Projection as an authority code, e.g. `"EPSG:3857"`. Default: `"EPSG:3857"` (clients MAY present Web Mercator content on a globe). `view.zoom` and all `minzoom`/`maxzoom` fields are defined against the WebMercatorQuad tiling scheme regardless of display projection. |
 | basemap     | [Layer Object](#layer-object)     | The basemap. Uses the same Layer shape; commonly a `maplibre-style` or `xyz` source. See [Rendering](#rendering-a-map-document) for how overlays interleave with basemap labels. |
-| layers      | \[[Layer Object](#layer-object)]  | Overlay layers, bottom to top. MAY be omitted or empty — a map with no layers and no basemap is a valid blank canvas (editors start there), shown as an empty world. |
+| layers      | \[[Layer Object](#layer-object)]  | Overlay layers, **bottom to top**: `layers[0]` draws first and sits at the bottom, the last entry draws last and sits on top. MAY be omitted or empty — a map with no layers and no basemap is a valid blank canvas (editors start there), shown as an empty world. |
 | groups      | \[[Group Object](#group-object)]  | Layer groups, for layer-switcher structure and exclusive visibility. Switcher order follows this array. |
 | legend      | [Legend Object](#legend-object)   | An authored map-level legend. If both this and per-layer legends are present, clients show this first, then the legends of visible layers. |
 | links       | \[[Link Object](#link-object)]    | Typed relations: provenance, self, etc. (A preview image goes in `thumbnail`, not a link.) |
 | extensions  | \[string]                         | JSON Schema URIs of the [extensions](#extensions) this document uses. |
+
+**The `layers` array runs bottom to top; a layer switcher conventionally
+displays it top-first.** Two implementations read the array in opposite
+directions before this was said plainly, so: the *render* order is
+`layers` as written (first = bottom), and the *switcher* order is its
+reverse (last = first row). Everything else keyed on order — the
+exclusive-group tie-break, slot insertion — follows the render order.
 
 3D terrain, sky and fog are out of scope for v0.1 (a `maplibre-style`
 basemap's own terrain is ignored, see [Style Object](#style-object));
@@ -137,7 +144,7 @@ The `basemap` uses the same object (`slot`, `group`, `popup` and
 | visible     | boolean                             | Whether the layer is shown when the map loads. Default `true`. |
 | minzoom     | number                              | Layer hidden below this zoom (**inclusive**: shown at `zoom >= minzoom`). |
 | maxzoom     | number                              | Layer hidden from this zoom up (**exclusive**: shown at `zoom < maxzoom`, matching MapLibre style-layer semantics). MUST be > `minzoom` if both are given. |
-| slot        | string                              | Where the layer sits relative to the basemap's labels: `"below-labels"` (default) or `"above-labels"`. See [Rendering](#rendering-a-map-document). |
+| slot        | string                              | Where the layer sits relative to the basemap's labels: `"below-labels"` (default) or `"above-labels"`. `below-labels` is best-effort by architecture — see [Degraded placement](#degraded-placement). |
 | group       | string                              | `id` of a [Group Object](#group-object). A value matching no Group Object is ignored (the layer is ungrouped). |
 | popup       | [Popup Object](#popup-object)       | What to show on feature interaction. Ignored for imagery sources (clients MAY instead offer a pixel-value query for `cog`). |
 | legend      | [Legend Object](#legend-object)     | An authored legend for this layer. |
@@ -347,6 +354,17 @@ the two definitions are intended to stay identical.
 Groups structure the layer switcher only; render order is always the
 `layers` array (members of a group need not be contiguous).
 
+The tie-break reads the same way the array does: last in `layers` order
+is **top-most on the map**, and therefore the **first row** of a
+top-first switcher. "The last one wins" and "the one the reader sees
+first" are the same layer.
+
+Toggling within an exclusive group is plain visibility. Whether a client
+expresses the result as `visible: false` on the members that are off or
+as group state of its own, the reader-visible state is identical, and a
+document re-saved either way is the same map. Clients MUST NOT treat
+group membership as a second, independent visibility axis.
+
 ### Legend Object
 
 Legends are **authored content**, not derived from styles: the publisher
@@ -402,6 +420,107 @@ STAC; `uses` is **coined by this spec**, not IANA-registered):
 | `license`      | Full license text. |
 | `describedby`  | A landing/about page for the map. |
 
+## Zoom and scale conventions
+
+Every zoom in this spec is a WebMercatorQuad zoom level, regardless of
+`projection`. The conventions differ per field — each matching the thing
+it mirrors — so they are collected here rather than left one table apart.
+
+| Field | Meaning | Bound |
+| ----- | ------- | ----- |
+| `view.zoom` | The opening zoom. | Not a bound; a position. |
+| `extent.minzoom` | Lowest zoom the reader can reach. | **Inclusive** (`zoom >= minzoom`). |
+| `extent.maxzoom` | Highest zoom the reader can reach. | **Inclusive** (`zoom <= maxzoom`) — matching MapLibre's map `maxZoom` option. |
+| Layer `minzoom` | Layer hidden below this zoom. | **Inclusive** (shown at `zoom >= minzoom`). |
+| Layer `maxzoom` | Layer hidden from this zoom up. | **Exclusive** (shown at `zoom < maxzoom`) — matching MapLibre style-layer semantics. |
+| `xyz` `min_tile_zoom` | Lowest zoom tiles exist for. | **Inclusive.** |
+| `xyz` `max_tile_zoom` | Highest zoom tiles exist for; clients overzoom above it. | **Inclusive.** |
+| Style-layer `minzoom`/`maxzoom` | MapLibre's own, applied in addition to the Layer's. | Inclusive / exclusive, as MapLibre defines. |
+
+Three of these are `maxzoom` and two of the three are inclusive. This is
+the field implementers get wrong, and the bug appears at exactly one
+zoom level, which is why the table exists.
+
+### Zoom, resolution and scale
+
+Ground resolution, in metres per CSS pixel:
+
+```
+resolution = 156543.03392 × cos(latitude) / 2^zoom
+```
+
+(The same formula appears in the [Inline profile](#inline-profile-stac)
+as the conversion to the STAC maps extension's `min_resolution`/
+`max_resolution`.) Scale denominator follows from it:
+
+```
+scale_denominator ≈ resolution / 0.00028
+```
+
+0.00028 m is the OGC "standardized rendering pixel" (0.28 mm), which is
+what WMS, WMTS and SLD scale denominators assume, and what QGIS's own
+service code assumes. MapLibre's zoom maths instead assumes a 512 px tile
+at 96 dpi (≈ 0.2646 mm per pixel), so the *same* zoom lands at a slightly
+different apparent scale in a desktop GIS than in a browser — about 6%.
+Clients SHOULD use the OGC pixel when converting to scale denominators
+and SHOULD NOT try to correct for the difference.
+
+**The sign flips.** A higher zoom is a larger scale and therefore a
+*smaller* scale denominator. So a layer's `minzoom` becomes its
+**maximum** scale denominator, and its `maxzoom` becomes its **minimum**
+one. In WMS and SLD, `MinScaleDenominator` bounds the zoomed-*in* end and
+so pairs with `maxzoom`, not `minzoom`.
+
+**Scale-based bounds are approximate by construction.** `resolution`
+depends on latitude, and a scale range is fixed when a layer is built
+while the reader goes on panning: a layer with `minzoom: 11` in a map
+centred at 48° appears at a different zoom once the reader is at 60°.
+A client that works in scale denominators SHOULD evaluate the conversion
+at the latitude of `view.center` (or the centre of `extent.bbox`), MUST
+treat the resulting bounds as approximate, and SHOULD report the layer as
+[`approximated`](#layer-status) when a reader can notice. Such a client
+MAY also treat the exclusive `maxzoom` as inclusive — the exclusive bound
+exists only to match MapLibre style layers, and a one-level edge is not
+worth a second scale convention. Report it the same way.
+
+## Layer status
+
+Clients SHOULD expose a per-layer status, and SHOULD use these terms for
+it, so that one broken map opened in two clients is described the same
+way. The vocabulary is closed and deliberately small:
+
+| Status | Meaning |
+| ------ | ------- |
+| `loading` | The layer's source or style is being fetched. |
+| `loaded` | Drawn as the document asks. |
+| `approximated` | Drawn, but not as authored. **Carries a reason.** |
+| `hidden` | Not drawn because `visible` is `false`, or the reader turned it off. |
+| `hidden-by-group` | Not drawn because an exclusive group gave the slot to another member. SHOULD name that member. |
+| `skipped` | Not drawn and not attempted — an unsupported source type, a CRS the client cannot reproject, a tiled source with no style and no `source_layers`. **Carries a reason.** |
+| `failed` | Attempted and did not load — 404, CORS, a corrupt archive. **Carries a reason.** |
+
+Rules:
+
+- `hidden` and `hidden-by-group` are separate because readers ask
+  different questions about them ("I turned that off" versus "why did
+  that one go away").
+- `skipped` and `failed` are separate because one is a fact about the
+  client and the other a fact about the server.
+- Where a client renders a delivery other than the canonical `source`
+  (see [Alternate deliveries](#alternate-deliveries)), or applies a
+  degraded `slot` placement (see [Rendering](#rendering-a-map-document)),
+  or cannot honour a style construct, the status is `approximated` with a
+  reason naming what changed — not `loaded`.
+- A status is a client-side report, not a document field. Nothing here is
+  written into a map document.
+
+> The vocabulary is taken from the clients that independently invented
+> one: `cng-map-remix`'s `packages/map-doc/src/status.ts` uses exactly
+> these seven terms, and RustGIS's `Report`/`Notes` draw the same
+> distinctions. Where every implementation ships its own words for "the
+> server said 404" versus "its group gave the slot away", two maps cannot
+> be compared.
+
 ## Rendering a map document
 
 The normative client algorithm:
@@ -428,7 +547,8 @@ The normative client algorithm:
    e. Insert the resulting style layers **before the label boundary** if
       `slot` is `"below-labels"` (default), or after all basemap layers
       if `"above-labels"`. Overlays keep their own relative order within
-      each slot.
+      each slot. A client that cannot interleave does what
+      [Degraded placement](#degraded-placement) requires.
 3. **Groups.** Enforce exclusive visibility (last visible member wins).
 4. **Camera and limits.** Apply `view` (or its default), then `extent` as
    navigation constraints (`extent.maxzoom` is the highest *reachable*
@@ -436,7 +556,42 @@ The normative client algorithm:
 5. **UI.** Build the layer switcher from `groups` order then ungrouped
    layers in `layers` order (top-most first is conventional); show
    attribution of all visible layers; show the map-level legend, then
-   visible layers' legends; wire popups per layer.
+   visible layers' legends; wire popups per layer. The map's own
+   `attribution` belongs to no source and so has no renderer to put it
+   in: surfacing it is the embedding application's job, and a rendering
+   library SHOULD return it rather than draw it.
+
+### Degraded placement
+
+`below-labels` is **best-effort by architecture**, not by effort. Three
+measured renderer families cannot honour it at any level of care:
+
+- a renderer compositing in **its own canvas** above the basemap's
+  (overlaid deck.gl: every overlay covers every basemap label, measured
+  in `cng-map-deckgl`);
+- a renderer with **one layer object per source and one symbol per
+  layer** (a desktop GIS, RustGIS), which has no notion of a style layer
+  to insert between;
+- a renderer whose basemap pipeline **merges runs** of style layers
+  sharing a source (OpenLayers via `ol-mapbox-style`: OpenFreeMap
+  Liberty's 111 style layers collapse to 3 layers, run sizes 1/1/109,
+  with the label boundary buried inside the 109).
+
+Such a client MUST place every overlay **above the whole basemap** and
+MUST report each affected layer as [`approximated`](#layer-status) with a
+reason saying the slot could not be honoured. It MUST NOT silently place
+overlays below the basemap's fills and lines: a `below-labels` overlay
+spliced in at the only available boundary disappears under buildings and
+casings, which is worse than ignoring the field.
+
+The precise path out is a **declared boundary**. `cng:label-boundary` is
+reserved as a basemap-style metadata key: a style MAY mark the layer the
+overlays go before with `"metadata": {"cng:label-boundary": true}`, and
+clients that find it MUST prefer it to the `text-field` heuristic. This
+costs basemap publishers one key and removes the guesswork about someone
+else's stylesheet — the heuristic held on every basemap tried across the
+seven implementations, but a one-off `text-field` on a shield layer would
+silently push every overlay to the bottom of the stack.
 
 ## Extensions
 
