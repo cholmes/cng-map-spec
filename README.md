@@ -460,6 +460,11 @@ Named here so reviewers don't have to find them:
   representation: only inline `geojson` can be embedded. Editors MUST
   warn that such layers are dropped (or must be uploaded) when the map
   is shared.
+- A layer has exactly one `source`, but the same data often has several
+  deliveries (a PMTiles file on object storage and a faster tile
+  service serving it). The document cannot say "prefer this delivery,
+  fall back to that one"; an `alternates` list on the source is a v0.2
+  candidate.
 - Antimeridian-crossing `bbox`/`extent` behavior is unspecified.
 - Non-spatial dimensions (`time` sliders etc.) are deferred; the interim
   pattern is dated layers in an exclusive group.
