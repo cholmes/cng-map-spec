@@ -259,6 +259,13 @@ renders what the data actually is, and says the document is wrong. A
 validator MAY warn on a mismatch it can see and MUST NOT reject a
 document for one it cannot.
 
+On `tilejson` (and on `xyz`, where `format` plays this role) the field
+is sharper than a hint: it selects the client's decoding path **before
+any byte arrives** — the TileJSON itself is fetched by the code path
+already picked — so a wrong value typically draws nothing, silently.
+That is why the field is REQUIRED, and why the archive's or service's
+own metadata wins whenever the client can read it.
+
 Note the asymmetry: the schema *enforces* the field's presence, because
 presence is something a publisher controls and a validator can check,
 while the field's *truth* is not checkable without the network. A client
@@ -348,16 +355,24 @@ Rules:
 - For raster data whose portrayal lives on the source (e.g. a `cog` with
   render parameters), an alternate SHOULD produce the same visual
   result — e.g. a tile service that applies those same parameters.
-- Clients walk the containing source first, then `alternates` in order.
-  **"Support" is not binary**: a client SHOULD take the first delivery
-  it renders *natively*, skipping ones it could only degrade. Worked
-  example: a vector `pmtiles` source with an `xyz` (`format: "mvt"`)
-  alternate — a desktop client whose only PMTiles path is an untiled
-  feature dump SHOULD take the `xyz` entry, even though it technically
-  "supports" PMTiles. A client MUST render at most one delivery per
-  layer, SHOULD try the next delivery when the chosen one fails to
-  load, and SHOULD report when the rendered delivery is not the
-  canonical source.
+- **Choice.** Clients walk the containing source first, then
+  `alternates` in order, and pick the delivery to attempt. Choice is a
+  pure function of the document and the client's capabilities — no byte
+  is fetched to make it. **"Support" is not binary**: a client SHOULD
+  take the first delivery it renders *natively*, skipping ones it could
+  only degrade. Worked example: a vector `pmtiles` source with an `xyz`
+  (`format: "mvt"`) alternate — a desktop client whose only PMTiles path
+  is an untiled feature dump SHOULD take the `xyz` entry, even though it
+  technically "supports" PMTiles. A client MUST render at most one
+  delivery per layer, and SHOULD report when the rendered delivery is
+  not the canonical source.
+- **Failover.** When the chosen delivery errors at load time (404,
+  CORS, a corrupt archive), a client SHOULD try the next viable
+  delivery. Failover is a separate mechanism from choice — it unwinds a
+  partly-built layer rather than reading a document — and a client MAY
+  implement choice without it. A client that does not fail over MUST
+  still report the layer [`failed`](#layer-status) with the error, and
+  MUST NOT silently drop it.
 - Editors that rewrite a source (e.g. a fork pointing at a copy) MUST
   drop or re-verify `alternates` rather than carry them blindly.
 - Clients MAY *discover* additional deliveries out of band — e.g. by
@@ -483,6 +498,12 @@ referenced style document, **only `layers`, `sprite`, `glyphs` and
 This lets one stylesheet serve both the tiled and the file form of the
 same data. Style-layer `minzoom`/`maxzoom`/`visibility` apply in addition
 to the Layer Object's fields.
+
+**A style's meaning includes the layers it does not contain**: a `line`
+layer with no `fill` layer over polygons is an outline, full stop.
+Clients mapping styles onto single-symbol symbology models MUST NOT
+synthesize drawing rules for geometry kinds the style leaves unstyled —
+an outline-only style over polygons MUST NOT gain a fill.
 
 **Bind optimistically.** Testing `source-layer` against the data means
 reading a tile, and a style is built before any tile is fetched. Clients
@@ -696,6 +717,14 @@ Three of these are `maxzoom` and two of the three are inclusive. This is
 the field implementers get wrong, and the bug appears at exactly one
 zoom level, which is why the table exists.
 
+One latitude, stated here so a reader of the table sees it: a client
+whose zoom bounds derive from scale denominators MAY treat the Layer's
+exclusive `maxzoom` as **inclusive** — the exclusive bound exists only to
+match MapLibre style layers, and a one-level edge is not worth a second
+scale convention — reporting the layer as
+[`approximated`](#layer-status). See
+[Zoom, resolution and scale](#zoom-resolution-and-scale).
+
 ### Zoom, resolution and scale
 
 Ground resolution, in metres per CSS pixel:
@@ -733,7 +762,13 @@ centred at 48° appears at a different zoom once the reader is at 60°.
 A client that works in scale denominators SHOULD evaluate the conversion
 at the latitude of `view.center` (or the centre of `extent.bbox`), MUST
 treat the resulting bounds as approximate, and SHOULD report the layer as
-[`approximated`](#layer-status) when a reader can notice. Such a client
+[`approximated`](#layer-status) when a reader can notice. A client whose
+scale is **camera-derived** (a desktop GIS recomputing scale every frame
+as the reader pans) MAY instead use a fixed equatorial reference — a
+`cos(latitude)` baked into a layer's bound goes stale as the reader
+moves, which is worse than the error it corrects — and SHOULD report
+affected layers as `approximated`; the `view.center` evaluation is for
+clients that convert once. Such a client
 MAY also treat the exclusive `maxzoom` as inclusive — the exclusive bound
 exists only to match MapLibre style layers, and a one-level edge is not
 worth a second scale convention. Report it the same way.
@@ -768,6 +803,14 @@ Rules:
   reason naming what changed — not `loaded`.
 - A status is a client-side report, not a document field. Nothing here is
   written into a map document.
+
+**Map-level status.** Some conditions have no layer to report against:
+an unenforced `extent`, an ignored `projection`, an unsupported
+document-level field. Clients SHOULD report these at **map level** with
+the same vocabulary — a map-level status list mirroring the per-layer
+one, where `approximated` with a reason is the common case. The
+vocabulary does not grow a second spelling for the document; only the
+subject changes.
 
 > The vocabulary is taken from the clients that independently invented
 > one: `cng-map-remix`'s `packages/map-doc/src/status.ts` uses exactly
@@ -842,14 +885,22 @@ overlays below the basemap's fills and lines: a `below-labels` overlay
 spliced in at the only available boundary disappears under buildings and
 casings, which is worse than ignoring the field.
 
-The precise path out is a **declared boundary**. `cng:label-boundary` is
-reserved as a basemap-style metadata key: a style MAY mark the layer the
-overlays go before with `"metadata": {"cng:label-boundary": true}`, and
-clients that find it MUST prefer it to the `text-field` heuristic. This
-costs basemap publishers one key and removes the guesswork about someone
-else's stylesheet — the heuristic held on every basemap tried across the
-seven implementations, but a one-off `text-field` on a shield layer would
-silently push every overlay to the bottom of the stack.
+The precise path out is a **declared boundary**. A basemap style MAY
+declare where its labels begin by including an empty `symbol` layer with
+the reserved id `cng:label-boundary`: a layer that draws nothing, in the
+minimal legal MapLibre form — `"type": "symbol"`, a `layout` with
+`"visibility": "none"` and no `text-field`, referencing any of the
+style's sources (with a `source-layer` where that source is vector; the
+style spec requires a `source` on every non-`background` layer). Clients
+that interleave insert overlay layers **immediately before** this layer
+when present, and MUST prefer it to the `text-field` heuristic. Clients
+MUST locate it by its id, and MUST NOT locate it by position or index —
+a style's layer *count* is never significant in this spec, so adding the
+boundary layer (or any other) breaks nothing that keyed on ids. This
+costs basemap publishers one layer and removes the guesswork about
+someone else's stylesheet — the heuristic held on every basemap tried
+across the seven implementations, but a one-off `text-field` on a shield
+layer would silently push every overlay to the bottom of the stack.
 
 ## Extensions
 

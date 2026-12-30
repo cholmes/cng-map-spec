@@ -113,6 +113,30 @@ for who found what, and for the questions left open.
   Object. Closes the no-size-hint gap and gives `alternates` a cost
   model.
 
+### From the RustGIS track (eighth implementation)
+
+- `cng:label-boundary` has one spelling: a reserved **empty `symbol`
+  layer** (`layout.visibility: "none"`) in the basemap style; the
+  metadata-key spelling is removed. Clients locate it by id, never by
+  position; layer count is never significant.
+- Alternates **choice** (pure function of document and capabilities) and
+  **failover** (SHOULD, on load error) are split; a client that does not
+  fail over MUST report the layer `failed`, not drop it silently.
+- Scale conversion: camera-derived-scale clients MAY use a fixed
+  equatorial reference, reporting `approximated`; the
+  exclusive-`maxzoom`-as-inclusive latitude now sits with the zoom
+  table.
+- Style Object: a style's meaning includes the layers it does not
+  contain — single-symbol clients MUST NOT synthesize rules for
+  unstyled geometry kinds (an outline-only style gains no fill).
+- **Map-level status**: conditions with no layer (unenforced `extent`,
+  ignored `projection`) are reported at map level with the same
+  vocabulary.
+- `data_type` on `tilejson`/`xyz`: a wrong value picks the wrong
+  decoding path before any byte arrives and typically draws nothing
+  silently — named as the reason the field is REQUIRED and the
+  service's own metadata wins.
+
 **Known gaps**: pruned the resolved entries (size hint, multiple
 deliveries, the COG core/hints split); added thumbnail dimensions,
 `alternates` purpose, `popup.attributes` with no "all fields" option,

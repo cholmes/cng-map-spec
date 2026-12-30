@@ -491,9 +491,11 @@ worked example is the right test. New decisions it adds to the pile:
 18. **`cng:label-boundary` has two spellings in the spec** — a `metadata` key and
     a reserved empty `symbol` layer id. They are not interchangeable (the second
     changes the basemap's layer count). Pick one.
+    *Applied — this commit (reserved empty `symbol` layer; metadata key removed).*
 19. **Split alternates *choice* from alternates *failover*.** Choice is a pure
     function of the document; failover means unwinding a half-built layer. Most
     clients will implement the first only; the text should allow that.
+    *Applied — this commit (choice MUST, failover SHOULD, `failed` reported either way).*
 20. **The expression-profile question got its natural line:** lookup-table
     expressions (`match`/`case`/`step` over `get` with literal results) are
     portable; zoom- and state-dependent expressions are a renderer feature. In
@@ -503,13 +505,17 @@ worked example is the right test. New decisions it adds to the pile:
     `cos(lat)` goes stale as the reader pans). Allow a fixed equatorial reference
     reported as approximated, and move the exclusive-vs-inclusive `maxzoom`
     latitude into the zoom table itself.
+    *Applied — this commit (both halves).*
 22. **Say that a style's meaning includes what is absent** — an outline-only
     style must not grow a default fill in one-symbol symbology models. One
     warning sentence in the Style Object section prevents a silent solid-fill bug.
+    *Applied — this commit.*
 23. **Map-level status**: an unenforced `extent` or ignored `projection` has no
     layer to hang a report on. The status vocabulary needs a document-level home.
+    *Applied — this commit (map-level status list, same vocabulary).*
 24. **`data_type` on `tilejson` is sharper than stated**: a wrong value picks the
     wrong code path before any byte arrives and draws nothing silently.
+    *Applied — this commit (named in the data_type precedence text).*
 
 Its "examples resolve to nothing" complaint was fixed the same afternoon by the
 canonical corpus (13 documents, hrefs verified live).
