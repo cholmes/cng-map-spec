@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cholmes.github.io/cng-map-spec/extensions/annotations/v0.1.0/schema.json",
+  "title": "Annotations extension for Cloud-Native Map",
+  "description": "Text labels, arrows, freehand ink and placed images as an inline GeoJSON FeatureCollection whose features carry namespaced properties, plus groups. Draft extension; parametric geometry is out of scope.",
+  "type": "object",
+  "properties": {
+    "annotations:features": {
+      "$ref": "#/$defs/featureCollection"
+    },
+    "annotations:groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/group"
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "annotations:features": {
+            "$ref": "#/$defs/featureCollection"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "featureCollection": {
+      "type": "object",
+      "required": ["type", "features"],
+      "properties": {
+        "type": { "const": "FeatureCollection" },
+        "features": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/feature" }
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "required": ["type", "geometry", "properties"],
+      "properties": {
+        "type": { "const": "Feature" },
+        "geometry": { "type": "object" },
+        "properties": {
+          "type": "object",
+          "required": ["annotations:kind"],
+          "properties": {
+            "annotations:kind": {
+              "enum": ["text", "arrow", "ink", "image", "shape"]
+            },
+            "annotations:text": { "type": "string" },
+            "annotations:href": { "type": "string" },
+            "annotations:color": { "type": "string" },
+            "annotations:fill": { "type": "string" },
+            "annotations:width": { "type": "number" },
+            "annotations:font_size": { "type": "number" },
+            "annotations:group": { "type": "string" },
+            "annotations:locked": { "type": "boolean", "default": false },
+            "annotations:hidden": { "type": "boolean", "default": false }
+          }
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "visible": { "type": "boolean", "default": true },
+        "locked": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}

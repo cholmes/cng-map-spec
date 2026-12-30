@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### Eight flagship samples
+
+Eight new documents in `samples/`, surveyed from the Portolan registry
+and the wider cloud-native ecosystem, each a real map and together
+covering the whole spec:
+
+- **hurricane-melissa** — Melissa over Jamaica (NHC track/cone/swath,
+  Microsoft AI for Good building-damage H3, WorldPop children COG, OCHA
+  parishes): nested groups via `parent`, an exclusive subgroup, three
+  deliveries of one dataset, the annotations extension, `provenance` +
+  `uses` into four STAC collections.
+- **us-county-income** — ACS median household income: `geoparquet`
+  primary with `pmtiles`/`tilejson` alternates (`faster`/`fallback`),
+  a `step` choropleth, legend `field` + `values` ranges.
+- **ring-of-fire** — a century of USGS ComCat M5+ quakes over GEM
+  active faults: the filters extension, `derived_from` lineage,
+  `match` palettes.
+- **earthquakes-live** — the USGS last-30-days GeoJSON feed; the same
+  circle grammar, always current.
+- **world-land-cover** — ESA WorldCover 2021 global COG overview with a
+  `purpose: "rendered"` tile alternate, the official class legend, and
+  `interaction.scroll_zoom: false` (the embed-poster pattern).
+- **gibs-daily-earth** — NASA GIBS WMTS with `template` + `dimensions`
+  and `xyz` fallbacks; yesterday's planet from VIIRS.
+- **namib-sand-sea** — one Sentinel-2 scene as TCI / NIR / stretched
+  red: the required `cog` render core, `source.crs`, provenance into
+  the live Earth Search STAC item.
+- **buildings-two-mappers** — VIDA's merged Google + Microsoft
+  footprints (208 GB PMTiles) coloured by who mapped each building.
+
+Supporting changes: `extensions/filters/schema.json` and
+`extensions/annotations/schema.json` are now published (the draft
+READMEs promised them), and the link checker substitutes WMTS RESTful
+placeholders (`{TileMatrix}`, `{TileRow}`, `{TileCol}`, `{Time}`).
+
 ### Example corpus split into samples/ and examples/
 
 - New `samples/` directory: real, renderable maps whose every href

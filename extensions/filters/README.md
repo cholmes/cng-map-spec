@@ -5,7 +5,7 @@
 - **Field prefix:** `filters:`
 - **Scope:** Map
 - **Status:** `draft extension`
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 The core says filters need no field of their own, because a MapLibre
 style layer carries `filter`. That answer conflates two things: a *draw*

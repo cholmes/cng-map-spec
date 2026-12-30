@@ -30,7 +30,12 @@ EXPECTED_FAILURES = {
 }
 
 # Plausible tile for template substitution (zoom 2 keeps every service happy).
-TILE = {"z": "2", "x": "2", "y": "1", "s": "a", "-y": "2", "fontstack": "Noto Sans Regular", "range": "0-255"}
+TILE = {
+    "z": "2", "x": "2", "y": "1", "s": "a", "-y": "2",
+    "fontstack": "Noto Sans Regular", "range": "0-255",
+    # WMTS RESTful templates (KVP order varies per service; zoom 2 again)
+    "TileMatrix": "2", "TileRow": "1", "TileCol": "2", "Time": "default",
+}
 
 
 def iter_urls(node):

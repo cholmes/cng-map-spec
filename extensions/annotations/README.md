@@ -5,7 +5,7 @@
 - **Field prefix:** `annotations:`
 - **Scope:** Map, Layer
 - **Status:** `draft extension`
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 Text labels, arrows, freehand ink and placed images: the
 most-implemented thing cng-map lacks. Felt carries `elements` and
