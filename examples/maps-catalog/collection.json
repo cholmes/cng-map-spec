@@ -1,0 +1,16 @@
+{
+  "stac_version": "1.1.0",
+  "type": "Collection",
+  "id": "community-maps",
+  "title": "Community Maps",
+  "description": "Maps composed from the data catalog. Each Item is one map; the map document is the asset with role `map`.",
+  "license": "CC-BY-4.0",
+  "extent": {
+    "spatial": { "bbox": [[-180, -90, 180, 90]] },
+    "temporal": { "interval": [["2026-01-01T00:00:00Z", null]] }
+  },
+  "links": [
+    { "href": "./collection.json", "rel": "self" },
+    { "href": "./flood-analysis-2026-remix.json", "rel": "item" }
+  ]
+}
