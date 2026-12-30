@@ -109,11 +109,28 @@
     },
     "view": {
       "type": "object",
-      "required": [
-        "center",
-        "zoom"
+      "anyOf": [
+        {
+          "required": [
+            "bbox"
+          ]
+        },
+        {
+          "required": [
+            "center",
+            "zoom"
+          ]
+        }
       ],
       "properties": {
+        "bbox": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "number"
+          }
+        },
         "center": {
           "type": "array",
           "minItems": 2,
@@ -346,6 +363,10 @@
         "href": {
           "type": "string"
         },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
         "alternates": {
           "type": "array",
           "minItems": 1,
@@ -412,6 +433,9 @@
             }
           },
           "then": {
+            "required": [
+              "data_type"
+            ],
             "properties": {
               "data_type": {
                 "enum": [
@@ -559,6 +583,12 @@
                 "type": "string"
               },
               "style": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string"
+              },
+              "template": {
                 "type": "string"
               },
               "tile_matrix_set": {

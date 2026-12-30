@@ -13,7 +13,10 @@ A **map document** describes an ordered set of layers over a basemap,
 with styling, an opening view, metadata, and provenance. It is a single
 JSON file that is **resolvable from the document alone**: every reference
 is a direct URL — no catalog lookup, no registry of service profiles, no
-capabilities document, and no second specification to implement.
+capabilities document, and no second specification to implement. (One
+exception, acknowledged rather than hidden: a [`wmts`](#wmts) source
+needs its capabilities document unless the publisher supplies a
+`template`.)
 
 It is what [OGC Web Map Context](https://www.ogc.org/standards/wmc/) and
 [OWS Context](https://www.ogc.org/standards/owc/) aimed at, rebuilt for
@@ -84,7 +87,7 @@ The root of a map document.
 | updated     | string                            | RFC 3339 last-update time. |
 | keywords    | \[string]                         | Keywords for discovery. |
 | thumbnail   | string                            | Optional preview image for galleries and link cards: an absolute URL, a URL relative to the document, or a `data:image/...` URI (the only option for a map that has no hosted home). Data URIs SHOULD stay small (tens of kB). Clients SHOULD show it when present and MAY render their own preview when absent; editors that save a map SHOULD refresh it. |
-| view        | [View Object](#view-object)       | The opening camera. Default: fit `extent.bbox` if present, else the union of layer `bbox` values that are present, else the world. |
+| view        | [View Object](#view-object)       | The opening camera: `bbox`, or `center` + `zoom`. Default: fit `extent.bbox` if present, else the union of layer `bbox` values that are present, else the world. |
 | extent      | [Extent Object](#extent-object)   | Constraints on where/how far the reader can navigate. |
 | projection  | string                            | Projection as an authority code, e.g. `"EPSG:3857"`. Default: `"EPSG:3857"` (clients MAY present Web Mercator content on a globe). `view.zoom` and all `minzoom`/`maxzoom` fields are defined against the WebMercatorQuad tiling scheme regardless of display projection. |
 | basemap     | [Layer Object](#layer-object)     | The basemap. Uses the same Layer shape; commonly a `maplibre-style` or `xyz` source. See [Rendering](#rendering-a-map-document) for how overlays interleave with basemap labels. |
@@ -107,12 +110,22 @@ basemap's own terrain is ignored, see [Style Object](#style-object));
 
 ### View Object
 
+Either `bbox`, or `center` **and** `zoom`.
+
 | Field   | Type      | Description |
 | ------- | --------- | ----------- |
-| center  | \[number] | **REQUIRED.** `[longitude, latitude]` in WGS 84. |
-| zoom    | number    | **REQUIRED.** Zoom level (0–24, WebMercatorQuad). |
+| bbox    | \[number] | The opening view as a bounding box in WGS 84, 4 numbers. Clients fit it to the viewport. |
+| center  | \[number] | `[longitude, latitude]` in WGS 84. REQUIRED with `zoom` if `bbox` is absent. |
+| zoom    | number    | Zoom level (0–24, WebMercatorQuad). REQUIRED with `center` if `bbox` is absent. |
 | bearing | number    | Degrees clockwise from north. Default `0`. |
 | pitch   | number    | Degrees from nadir. Default `0`. |
+
+`bbox` is the viewport-independent spelling and the one an editor can
+write without knowing the reader's window, which is why **`bbox` wins
+when both are present**: a document carrying both is one an editor
+re-saved, and the box is the authored intent. `bearing` and `pitch` apply
+to either form. The same box in `extent.bbox` is a navigation limit, not
+an opening view — they are different fields on purpose.
 
 ### Extent Object
 
@@ -166,21 +179,90 @@ All types:
 | ----- | ------ | ----------- |
 | type  | string | **REQUIRED.** One of the types below. |
 | href  | string | **REQUIRED** (except `geojson` with inline `data`). Absolute URL, or relative to the map document (see [General rules](#general-rules)). |
+| size  | integer | Total transfer size of this delivery in bytes, approximate. See [Size](#size). |
 | alternates | \[[Source Object](#source-object)] | Other deliveries of the same data, in the author's order of preference after the containing source. See [Alternate deliveries](#alternate-deliveries). Entries MUST NOT carry `alternates` of their own. |
 
 | `type`           | Description | Additional fields |
 | ---------------- | ----------- | ----------------- |
-| `pmtiles`        | A [PMTiles](https://protomaps.com/docs/pmtiles) archive. | `data_type` (`"vector"`\|`"raster"`, RECOMMENDED — lets validators and clients know whether a `style` applies without fetching the header), `source_layers` (\[string], optional: restricts which of the archive's source-layers are used, both for default portrayal and style binding) |
-| `tilejson`       | A [TileJSON](https://github.com/mapbox/tilejson-spec) document. | `data_type` (`"vector"`\|`"raster"`, RECOMMENDED) |
+| `pmtiles`        | A [PMTiles](https://protomaps.com/docs/pmtiles) archive. | `data_type` (`"vector"`\|`"raster"`, **REQUIRED** — see [data_type](#data_type)), `source_layers` (\[string], optional: restricts which of the archive's source-layers are used, both for default portrayal and style binding) |
+| `tilejson`       | A [TileJSON](https://github.com/mapbox/tilejson-spec) document. | `data_type` (`"vector"`\|`"raster"`, **REQUIRED**) |
 | `xyz`            | A `{z}/{x}/{y}` tile URL template. | `format` (`"png"`, `"jpeg"`, `"webp"` = raster; `"mvt"` = vector; default raster), `min_tile_zoom` / `max_tile_zoom` (zooms for which tiles exist, both **inclusive**; clients overzoom above `max_tile_zoom`), `bounds` (\[number], 4), `scheme` (`"xyz"`\|`"tms"`), `servers` (\[string], substituted for `{s}`) |
-| `cog`            | A [Cloud-Optimized GeoTIFF](https://cogeo.org). | All fields of the [STAC render extension](https://github.com/stac-extensions/render)'s Render Object except `assets` MAY be used (`bidx`, `rescale`, `nodata`, `colormap_name`, `colormap`, `color_formula`, `expression`, `resampling`, …), with the same meanings. See [Rendering COGs](#rendering-cogs). |
+| `cog`            | A [Cloud-Optimized GeoTIFF](https://cogeo.org). | Render parameters, split into a required core (`bidx`, `rescale`, `nodata`, `resampling`) and optional hints (`colormap_name`, `colormap`, `color_formula`, `expression`, …). Names and meanings are the [STAC render extension](https://github.com/stac-extensions/render)'s Render Object, minus `assets`. See [Rendering COGs](#rendering-cogs). |
 | `geojson`        | A GeoJSON document. | `data` (inline GeoJSON object, alternative to `href`) |
 | `geoparquet`     | A [GeoParquet](https://geoparquet.org) file. | — |
 | `flatgeobuf`     | A [FlatGeobuf](https://flatgeobuf.org) file. | — |
-| `ogc-tiles`      | An [OGC API — Tiles](https://docs.ogc.org/is/20-057/20-057.html) tileset. `href` is the tileset resource (its JSON carries the URL template); clients substitute the template per the tile matrix set. | `data_type` (`"vector"`\|`"raster"`, RECOMMENDED), `tile_matrix_set` (default `"WebMercatorQuad"`) |
-| `wms`            | An OGC WMS endpoint (delivers imagery). | `layers` (\[string], **required** — the protocol's own name), `styles` (\[string]), `format`, `transparent`, `dimensions` (object) |
-| `wmts`           | An OGC WMTS endpoint (delivers imagery). | `layer` (string, **required**), `style`, `tile_matrix_set`, `dimensions` (object) |
+| `ogc-tiles`      | An [OGC API — Tiles](https://docs.ogc.org/is/20-057/20-057.html) tileset. `href` is the tileset resource (its JSON carries the URL template); clients substitute the template per the tile matrix set. | `data_type` (`"vector"`\|`"raster"`, **REQUIRED**), `tile_matrix_set` (default `"WebMercatorQuad"`) |
+| `wms`            | An OGC WMS endpoint (delivers imagery). `href` is the service endpoint; clients append their own `GetMap` parameters. | `layers` (\[string], **required** — the protocol's own name), `styles` (\[string]), `format`, `transparent`, `dimensions` (object) |
+| `wmts`           | An OGC WMTS service (delivers imagery). `href` is the **GetCapabilities URL**. See [wmts](#wmts) for `template`, the way to avoid fetching it. | `layer` (string, **required**), `style`, `format`, `tile_matrix_set`, `template` (string), `dimensions` (object) |
 | `maplibre-style` | A complete [MapLibre style](https://maplibre.org/maplibre-style-spec/) rendered whole (typically a basemap). | — |
+
+#### data_type
+
+`data_type` is REQUIRED on `pmtiles`, `tilejson` and `ogc-tiles`. It was
+RECOMMENDED in 0.1.0 and every implementation asked for more: without it
+a client cannot know whether a `style` applies, and a wrong guess draws
+nothing at all. The publisher knows; a reader should not have to range-read
+a header to find out.
+
+**Precedence.** `data_type` is a declaration, not the truth. The
+archive's or document's own header wins at runtime — a PMTiles
+`tile_type`, a TileJSON's `vector_layers`, an OGC tileset's media type.
+A mismatch between the two is a **warning, not an error**: the client
+renders what the data actually is, and says the document is wrong. A
+validator MAY warn on a mismatch it can see and MUST NOT reject a
+document for one it cannot.
+
+Note the asymmetry: the schema *enforces* the field's presence, because
+presence is something a publisher controls and a validator can check,
+while the field's *truth* is not checkable without the network. A client
+that probes the header anyway (worth doing: it is also the cheapest way
+to make a broken archive fail fast enough for `alternates` to take over)
+cross-checks and reports.
+
+#### Size
+
+`size` is the total, approximate transfer size of **this** delivery in
+bytes — the whole file for a file source, the whole archive for a
+`pmtiles` one, and for a service the author's estimate or nothing at all.
+It is a hint, never a contract.
+
+It exists because a 2 GB GeoParquet file and a 2 kB GeoJSON file are the
+same shape in a document until fetched, and every client that reads whole
+files had to invent a ceiling instead (50,000 features in one, 120,000 in
+another). A client SHOULD use it to warn before committing, and MAY
+refuse a delivery over a threshold of its own — reporting the layer as
+[`skipped`](#layer-status) with the size as the reason.
+
+On `alternates` it does second duty as a cost model: it is the one
+machine-readable ground a client has for preferring a later delivery to
+an earlier one (see [Alternate deliveries](#alternate-deliveries)).
+
+#### wmts
+
+`wmts` is the exception to this spec's opening promise — "no capabilities
+document, and no second specification to implement". A WMTS layer name,
+style and matrix set are not enough to build a tile URL, so `href` is the
+**GetCapabilities URL** and a client must fetch and parse it. That is
+what the desktop clients need (QGIS builds its WMTS provider from
+capabilities, and so does OpenLayers's `optionsFromCapabilities`), and
+pretending otherwise just moves the guess into each client: 0.1.0 left
+`href` undefined and implementations variously appended
+`SERVICE=WMTS&REQUEST=GetCapabilities`, assumed a tile template, or
+skipped the type entirely.
+
+The way out is `template`: a RESTful tile URL template
+(`.../{TileMatrix}/{TileRow}/{TileCol}.png`, or an XYZ-shaped one) that
+makes the capabilities fetch unnecessary. Publishers SHOULD supply it
+where the service offers a RESTful binding. A client with a `template`
+SHOULD use it and skip the capabilities document; a client without one
+MUST fetch capabilities or report the layer [`skipped`](#layer-status).
+
+`format` is added for parity with `wms`; a client without it asks for
+`image/png` and may be refused.
+
+A RESTful WMTS endpoint is also expressible as a plain `xyz` source, and
+`alternates` makes publishing both trivial — which is the recommended
+shape for a map that wants to be portable.
 
 #### Alternate deliveries
 
@@ -203,8 +285,19 @@ Rules:
   keeping entries true.
 - Every entry MUST state its data class where its type has a marker: an
   `xyz` alternate of vector data MUST carry `format: "mvt"`, and
-  `pmtiles`/`tilejson`/`ogc-tiles` alternates MUST carry `data_type`.
+  `pmtiles`/`tilejson`/`ogc-tiles` alternates MUST carry `data_type`
+  (as all sources of those types now must).
   A client otherwise guesses, and a wrong guess draws nothing.
+- **Style binding keys on the chosen delivery.** `data_type` and
+  `source_layers` are read from the delivery the client actually renders,
+  not from the canonical source — an alternate can add a `source_layers`
+  the canonical source never had (a `geoparquet` with a `pmtiles`
+  alternate), or flip which code path draws the layer.
+- Entries SHOULD carry [`size`](#size). It is the only ground a document
+  gives a client for reordering: "a later supported entry that serves it
+  better" is otherwise the client's taste against the author's order, and
+  two clients reorder differently. A publisher who wants a delivery
+  preferred should put it first *and* make the cost visible.
 - For raster data whose portrayal lives on the source (e.g. a `cog` with
   render parameters), an alternate SHOULD produce the same visual
   result — e.g. a tile service that applies those same parameters.
@@ -249,6 +342,41 @@ specific tiler is not portable. Note the asymmetry this creates by
 design: a raster layer's portrayal lives in its `source` (render
 parameters), a vector layer's in `style`; editors restyle rasters by
 editing the source object.
+
+**Required core.** A client that renders `cog` sources at all MUST honour
+`bidx` (band selection), `rescale` (value range per band), `nodata` and
+`resampling`. These are pixel maths, every raster pipeline has them, and
+a source that needs them is unreadable without them: a single-band COG
+with a `rescale` dropped renders black or blank, with no error. A client
+that cannot honour one of the four MUST report the layer as
+[`approximated`](#layer-status), naming it.
+
+**Optional hints.** `colormap_name`, `colormap`, `color_formula`,
+`expression` and any other render-extension field are MAY. A client that
+cannot apply one reports `approximated` (it drew something else) or
+`skipped` (it drew nothing) with the field named.
+`colormap_name` values are **matplotlib colormap names** — that is what
+the render extension means and there is no registry of stops.
+Approximations are allowed and expected; a client shipping hand-sampled
+ramps for the common names and substituting one it has for the rest is
+conforming, as long as it says so. The explicit `colormap` object is
+unambiguous and publishers SHOULD prefer it where exactness matters.
+`color_formula` and `expression` are rio-tiler operator languages with no
+normative grammar; implementing them means reimplementing rio-tiler, and
+dropping them loudly is conforming.
+
+**Parameters live in sibling fields only.** Never in the `href`'s query
+string and never in its fragment. A reader takes `href` as an opaque
+URL to the GeoTIFF; anything appended there is invisible to it.
+
+**CRS.** A COG's CRS is internal to the file, and the document has no
+field for it. Reprojection is not free — some raster stacks refuse it
+outright, which puts most COGs (UTM ones) out of reach. A client that
+cannot reproject MUST report the layer [`skipped`](#layer-status) with
+the CRS as the reason, rather than drawing it in the wrong place. A
+`bbox` on the Layer does not fix this: it tells a client *where* the data
+is, not what grid it is on, so a reader still cannot know whether it can
+draw the layer without fetching the header.
 
 ### Provenance Object
 
