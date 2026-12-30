@@ -1001,6 +1001,11 @@ for the full rationale, the survey of prior art (OWS Context, ArcGIS Web
 Map JSON, GeoNode, Felt, kepler.gl, GeoLibre, squidmaps, MapLibre), and
 the record of the STAC-only vs. independent-spec discussion.
 
+See [docs/2026-12-30-consolidation.md](docs/2026-12-30-consolidation.md)
+for what seven implementations built against 0.1.0 taught the spec: one
+lesson per track, the changes that came from them, and the questions
+they raised that are not yet decided.
+
 ## Examples
 
 - [examples/simple.map.json](examples/simple.map.json) — one PMTiles
