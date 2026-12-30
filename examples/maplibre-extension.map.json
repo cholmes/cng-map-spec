@@ -34,16 +34,16 @@
   },
   "layers": [
     {
-      "id": "hillshade",
-      "title": "Hillshade",
-      "attribution": "\u00a9 AWS Terrain Tiles",
+      "id": "topo",
+      "title": "Topographic",
+      "attribution": "© OpenTopoMap (CC-BY-SA)",
       "source": {
         "type": "xyz",
-        "href": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+        "href": "https://tile.opentopomap.org/{z}/{x}/{y}.png",
         "format": "png",
-        "max_tile_zoom": 15
+        "max_tile_zoom": 17
       },
-      "opacity": 0.4,
+      "opacity": 0.55,
       "maplibre:paint-overrides": {
         "raster-resampling": "nearest"
       }
@@ -131,15 +131,25 @@
     "fog-ground-blend": 0.5,
     "atmosphere-blend": [
       "interpolate",
-      ["linear"],
-      ["zoom"],
-      0, 1,
-      7, 0
+      [
+        "linear"
+      ],
+      [
+        "zoom"
+      ],
+      0,
+      1,
+      7,
+      0
     ]
   },
   "maplibre:light": {
     "anchor": "map",
-    "position": [1.5, 210, 30],
+    "position": [
+      1.5,
+      210,
+      30
+    ],
     "intensity": 0.4
   },
   "maplibre:transition": {
