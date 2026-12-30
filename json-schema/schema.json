@@ -85,6 +85,9 @@
         "type": "string",
         "format": "uri"
       }
+    },
+    "thumbnail": {
+      "type": "string"
     }
   },
   "$defs": {
@@ -342,6 +345,18 @@
         },
         "href": {
           "type": "string"
+        },
+        "alternates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/source",
+            "not": {
+              "required": [
+                "alternates"
+              ]
+            }
+          }
         }
       },
       "allOf": [

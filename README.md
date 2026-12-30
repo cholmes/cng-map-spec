@@ -83,6 +83,7 @@ The root of a map document.
 | created     | string                            | RFC 3339 creation time. |
 | updated     | string                            | RFC 3339 last-update time. |
 | keywords    | \[string]                         | Keywords for discovery. |
+| thumbnail   | string                            | Optional preview image for galleries and link cards: an absolute URL, a URL relative to the document, or a `data:image/...` URI (the only option for a map that has no hosted home). Data URIs SHOULD stay small (tens of kB). Clients SHOULD show it when present and MAY render their own preview when absent; editors that save a map SHOULD refresh it. |
 | view        | [View Object](#view-object)       | The opening camera. Default: fit `extent.bbox` if present, else the union of layer `bbox` values that are present, else the world. |
 | extent      | [Extent Object](#extent-object)   | Constraints on where/how far the reader can navigate. |
 | projection  | string                            | Projection as an authority code, e.g. `"EPSG:3857"`. Default: `"EPSG:3857"` (clients MAY present Web Mercator content on a globe). `view.zoom` and all `minzoom`/`maxzoom` fields are defined against the WebMercatorQuad tiling scheme regardless of display projection. |
@@ -90,7 +91,7 @@ The root of a map document.
 | layers      | \[[Layer Object](#layer-object)]  | Overlay layers, bottom to top. MAY be omitted or empty — a map with no layers and no basemap is a valid blank canvas (editors start there), shown as an empty world. |
 | groups      | \[[Group Object](#group-object)]  | Layer groups, for layer-switcher structure and exclusive visibility. Switcher order follows this array. |
 | legend      | [Legend Object](#legend-object)   | An authored map-level legend. If both this and per-layer legends are present, clients show this first, then the legends of visible layers. |
-| links       | \[[Link Object](#link-object)]    | Typed relations: provenance, self, thumbnail, etc. |
+| links       | \[[Link Object](#link-object)]    | Typed relations: provenance, self, etc. (A preview image goes in `thumbnail`, not a link.) |
 | extensions  | \[string]                         | JSON Schema URIs of the [extensions](#extensions) this document uses. |
 
 3D terrain, sky and fog are out of scope for v0.1 (a `maplibre-style`
@@ -158,6 +159,7 @@ All types:
 | ----- | ------ | ----------- |
 | type  | string | **REQUIRED.** One of the types below. |
 | href  | string | **REQUIRED** (except `geojson` with inline `data`). Absolute URL, or relative to the map document (see [General rules](#general-rules)). |
+| alternates | \[[Source Object](#source-object)] | Other deliveries of the same data, in the author's order of preference after the containing source. See [Alternate deliveries](#alternate-deliveries). Entries MUST NOT carry `alternates` of their own. |
 
 | `type`           | Description | Additional fields |
 | ---------------- | ----------- | ----------------- |
@@ -172,6 +174,31 @@ All types:
 | `wms`            | An OGC WMS endpoint (delivers imagery). | `layers` (\[string], **required** — the protocol's own name), `styles` (\[string]), `format`, `transparent`, `dimensions` (object) |
 | `wmts`           | An OGC WMTS endpoint (delivers imagery). | `layer` (string, **required**), `style`, `tile_matrix_set`, `dimensions` (object) |
 | `maplibre-style` | A complete [MapLibre style](https://maplibre.org/maplibre-style-spec/) rendered whole (typically a basemap). | — |
+
+#### Alternate deliveries
+
+The same data is often reachable more than one way: a PMTiles archive on
+object storage and a tile service serving the same tiles as XYZ, or a
+COG and a tiling service that renders it. A Layer still has exactly one
+`source` — the canonical one, which provenance and catalog links refer
+to — and that source MAY list `alternates`.
+
+Rules:
+
+- Every entry MUST deliver the same data as the containing source: the
+  same features or pixels, and for vector data the same source-layer
+  names, so the Layer's `style` and `source_layers` apply to whichever
+  delivery is used.
+- For raster data whose portrayal lives on the source (e.g. a `cog` with
+  render parameters), an alternate SHOULD produce the same visual
+  result — e.g. a tile service that applies those same parameters.
+- Clients walk the containing source first, then `alternates` in order,
+  and use the first delivery they support; a client MAY instead pick a
+  later supported entry that serves it better (a desktop client with no
+  PMTiles reader taking the `xyz` entry). A client MUST render at most
+  one delivery per layer.
+- Editors that rewrite a source (e.g. a fork pointing at a copy) MUST
+  drop or re-verify `alternates` rather than carry them blindly.
 
 #### Rendering COGs
 
@@ -489,11 +516,6 @@ Named here so reviewers don't have to find them:
   representation: only inline `geojson` can be embedded. Editors MUST
   warn that such layers are dropped (or must be uploaded) when the map
   is shared.
-- A layer has exactly one `source`, but the same data often has several
-  deliveries (a PMTiles file on object storage and a faster tile
-  service serving it). The document cannot say "prefer this delivery,
-  fall back to that one"; an `alternates` list on the source is a v0.2
-  candidate.
 - Antimeridian-crossing `bbox`/`extent` behavior is unspecified.
 - Non-spatial dimensions (`time` sliders etc.) are deferred; the interim
   pattern is dated layers in an exclusive group.
