@@ -1,7 +1,7 @@
 # MapLibre extension
 
 - **Title:** MapLibre
-- **Identifier:** `https://cholmes.github.io/cng-map-spec/extensions/maplibre/v0.1.0/schema.json`
+- **Identifier:** `https://cholmes.github.io/cng-map-spec/extensions/maplibre/schema.json`
 - **Field prefix:** `maplibre:`
 - **Scope:** Map, Layer (including the basemap)
 - **Status:** Proposal

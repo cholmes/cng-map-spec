@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://cholmes.github.io/cng-map-spec/extensions/annotations/v0.1.0/schema.json",
+  "$id": "https://cholmes.github.io/cng-map-spec/extensions/annotations/schema.json",
   "title": "Annotations extension for Cloud-Native Map",
   "description": "Text labels, arrows, freehand ink and placed images as an inline GeoJSON FeatureCollection whose features carry namespaced properties, plus groups. Draft extension; parametric geometry is out of scope.",
   "type": "object",

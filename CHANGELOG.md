@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Canonical identifiers moved to GitHub Pages
+
+GitHub Pages is now enabled on the repository, so
+`https://cholmes.github.io/cng-map-spec/...` URLs resolve. All normative
+identity now uses them, replacing both the interim
+`raw.githubusercontent.com` URLs and the aspirational versioned
+(`.../v0.1.0/schema.json`) paths that never resolved:
+
+- `$id` of `json-schema/schema.json` and of the three published
+  extension schemas (`filters`, `annotations`, `maplibre`) now point at
+  the live Pages paths (e.g.
+  `https://cholmes.github.io/cng-map-spec/extensions/filters/schema.json`).
+- The samples' `extensions[]` identifier arrays (`ring-of-fire`,
+  `hurricane-melissa`, `maplibre-extension`) cite the same URLs, so the
+  declared identifier and the resolving URL are finally one string.
+- The `describedby` and `derived_from` links that had fallen back to
+  raw URLs (`maplibre-extension`, `ring-of-fire`) now use Pages URLs.
+- The published extensions' README **Identifier** lines match their
+  schemas' `$id`. The three draft extensions without a published schema
+  (`controls`, `popups`, `session-delta`) keep their placeholder
+  identifiers until their schemas land.
+
+See decision memo item 25 (`docs/2026-12-30-consolidation.md`).
+
 ### Eight flagship samples
 
 Eight new documents in `samples/`, surveyed from the Portolan registry

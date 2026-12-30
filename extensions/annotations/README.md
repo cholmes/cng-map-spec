@@ -1,7 +1,7 @@
 # Annotations extension
 
 - **Title:** Annotations
-- **Identifier:** `https://cholmes.github.io/cng-map-spec/extensions/annotations/v0.1.0/schema.json`
+- **Identifier:** `https://cholmes.github.io/cng-map-spec/extensions/annotations/schema.json`
 - **Field prefix:** `annotations:`
 - **Scope:** Map, Layer
 - **Status:** `draft extension`

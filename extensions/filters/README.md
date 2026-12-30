@@ -1,7 +1,7 @@
 # Data filters extension
 
 - **Title:** Data filters
-- **Identifier:** `https://cholmes.github.io/cng-map-spec/extensions/filters/v0.1.0/schema.json`
+- **Identifier:** `https://cholmes.github.io/cng-map-spec/extensions/filters/schema.json`
 - **Field prefix:** `filters:`
 - **Scope:** Map
 - **Status:** `draft extension`

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://cholmes.github.io/cng-map-spec/extensions/maplibre/v0.1.0/schema.json",
+  "$id": "https://cholmes.github.io/cng-map-spec/extensions/maplibre/schema.json",
   "title": "MapLibre vendor extension for Cloud-Native Map",
   "description": "Optional fields a MapLibre client needs to round-trip a map it rendered, and which the core specification deliberately leaves out. Every field is additive: a document stripped of all of them is the same map, drawn flat and lit by default.",
   "type": "object",
