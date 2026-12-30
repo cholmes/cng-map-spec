@@ -91,6 +91,7 @@ The root of a map document.
 | groups      | \[[Group Object](#group-object)]  | Layer groups, for layer-switcher structure and exclusive visibility. Switcher order follows this array. |
 | legend      | [Legend Object](#legend-object)   | An authored map-level legend. If both this and per-layer legends are present, clients show this first, then the legends of visible layers. |
 | links       | \[[Link Object](#link-object)]    | Typed relations: provenance, self, thumbnail, etc. |
+| extensions  | \[string]                         | JSON Schema URIs of the [extensions](#extensions) this document uses. |
 
 3D terrain, sky and fog are out of scope for v0.1 (a `maplibre-style`
 basemap's own terrain is ignored, see [Style Object](#style-object));
@@ -373,6 +374,26 @@ The normative client algorithm:
    layers in `layers` order (top-most first is conventional); show
    attribution of all visible layers; show the map-level legend, then
    visible layers' legends; wire popups per layer.
+
+## Extensions
+
+The core stays small; everything else is an extension, the STAC model:
+
+- An extension is identified by a **JSON Schema URI** listed in the
+  document's `extensions` array, and owns a **field prefix** (e.g.
+  `maplibre:`). Its fields may appear at any level (Map, Layer, Source,
+  basemap) as its schema defines.
+- Clients that do not know an extension ignore its fields (the
+  unknown-fields rule); validators validate against each listed schema
+  they can fetch and ignore the rest.
+- **Vendor extensions** are the expected starting point: a client that
+  needs options the core deliberately omits (e.g. a MapLibre client
+  capturing `light`, `terrain`, `sky`, `fog`, globe options) publishes
+  them under its prefix. An extension that several implementations
+  adopt is a candidate to graduate into the core, field names intact.
+- An extension MUST NOT change the meaning of core fields; it may only
+  add. A document stripped of all extension fields MUST remain a valid,
+  sensible map.
 
 ## Best practice: a maps catalog
 

@@ -78,6 +78,13 @@
       "items": {
         "$ref": "#/$defs/link"
       }
+    },
+    "extensions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      }
     }
   },
   "$defs": {
