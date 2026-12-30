@@ -292,11 +292,15 @@ Groups structure the layer switcher only; render order is always the
 
 Legends are **authored content**, not derived from styles: the publisher
 states exactly the entries readers should see. Clients MAY additionally
-derive entries from styles, but a provided legend takes precedence.
+derive entries from styles, but a provided legend takes precedence. The
+same object is proposed to Portolan as a standalone mini-spec
+([portolan-sdi/portolan-spec#340](https://github.com/portolan-sdi/portolan-spec/pull/340));
+the definitions stay identical.
 
 | Field   | Type       | Description |
 | ------- | ---------- | ----------- |
 | title   | string     | Legend title (often the unit). |
+| field   | string     | The attribute (vector) or band (raster) the entries classify; lets clients wire the legend to filtering without parsing expressions. |
 | entries | \[[Legend Entry](#legend-entry)] | **REQUIRED,** at least one. |
 
 #### Legend Entry
@@ -310,9 +314,9 @@ Symbol types (colors are CSS color strings; lengths are CSS pixels):
 
 | `type`     | Required fields | Optional fields |
 | ---------- | --------------- | ---------------- |
-| `fill`     | `color`         | `outline` (color) |
-| `line`     | `color`         | `width` (number, default 2), `dash` (\[number], as MapLibre `line-dasharray`) |
-| `circle`   | `color`         | `radius` (number, default 5), `outline` (color) |
+| `fill`     | `color`         | `opacity` (0–1), `outline` (color), `outline_width` |
+| `line`     | `color`         | `width` (number, default 2), `dash` (\[number], as MapLibre `line-dasharray`), `opacity` |
+| `circle`   | `color`         | `radius` (number, default 5), `outline` (color), `outline_width`, `opacity` |
 | `gradient` | `stops` (\[{`color`, `value`?}], ≥ 2, in order) | — (`value` labels the stop; give it on all stops or none) |
 | `image`    | `href`          | — |
 

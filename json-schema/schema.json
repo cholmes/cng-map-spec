@@ -668,6 +668,9 @@
               }
             }
           }
+        },
+        "field": {
+          "type": "string"
         }
       }
     },
@@ -709,6 +712,14 @@
               },
               "outline": {
                 "type": "string"
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "outline_width": {
+                "type": "number"
               }
             }
           }
@@ -740,6 +751,11 @@
                 "items": {
                   "type": "number"
                 }
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
               }
             }
           }
@@ -768,6 +784,14 @@
               },
               "outline": {
                 "type": "string"
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "outline_width": {
+                "type": "number"
               }
             }
           }
