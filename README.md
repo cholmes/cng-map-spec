@@ -395,6 +395,10 @@ The core stays small; everything else is an extension, the STAC model:
   add. A document stripped of all extension fields MUST remain a valid,
   sensible map.
 
+Defined here: [extensions/maplibre](extensions/maplibre) — the
+`maplibre:` vendor extension (light, sky, terrain, projection,
+transition, paint overrides).
+
 ## Best practice: a maps catalog
 
 To publish a collection of maps, use a STAC Collection whose Items each

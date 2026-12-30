@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cholmes.github.io/cng-map-spec/extensions/maplibre/v0.1.0/schema.json",
+  "title": "MapLibre vendor extension for Cloud-Native Map",
+  "description": "Optional fields a MapLibre client needs to round-trip a map it rendered, and which the core specification deliberately leaves out. Every field is additive: a document stripped of all of them is the same map, drawn flat and lit by default.",
+  "type": "object",
+  "properties": {
+    "maplibre:light": {
+      "$ref": "#/$defs/light"
+    },
+    "maplibre:sky": {
+      "$ref": "#/$defs/sky"
+    },
+    "maplibre:terrain": {
+      "$ref": "#/$defs/terrain"
+    },
+    "maplibre:projection": {
+      "$ref": "#/$defs/projection"
+    },
+    "maplibre:transition": {
+      "$ref": "#/$defs/transition"
+    },
+    "basemap": {
+      "$ref": "#/$defs/layerExtension"
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/layerExtension"
+      }
+    }
+  },
+  "$defs": {
+    "layerExtension": {
+      "type": "object",
+      "properties": {
+        "maplibre:paint-overrides": {
+          "type": "object",
+          "description": "Paint properties merged into every style layer this layer expands to, applied after the layer's `opacity`. The only way to set paint properties on a layer whose source delivers rendered imagery, where the core forbids `style`.",
+          "minProperties": 1
+        }
+      }
+    },
+    "light": {
+      "type": "object",
+      "description": "MapLibre style `light`: how extruded geometry is lit.",
+      "properties": {
+        "anchor": {
+          "enum": ["map", "viewport"]
+        },
+        "position": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "color": {
+          "type": "string"
+        },
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ambient-color": {
+          "type": "string"
+        },
+        "ambient-intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "shadow-intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "sky": {
+      "type": "object",
+      "description": "MapLibre style `sky`, which is also where MapLibre keeps fog: there is no separate `fog` object in the MapLibre style specification. Values may be MapLibre expressions, so the schema does not constrain their types beyond the object itself.",
+      "properties": {
+        "sky-color": {},
+        "horizon-color": {},
+        "fog-color": {},
+        "fog-ground-blend": {},
+        "horizon-fog-blend": {},
+        "sky-horizon-blend": {},
+        "atmosphere-blend": {}
+      },
+      "additionalProperties": true
+    },
+    "terrain": {
+      "type": "object",
+      "description": "3D terrain. The core specification has no digital-elevation source type, so the extension names the elevation source itself rather than pointing at a layer.",
+      "required": ["source"],
+      "properties": {
+        "source": {
+          "type": "object",
+          "description": "A MapLibre `raster-dem` source object.",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "raster-dem"
+            },
+            "url": {
+              "type": "string"
+            },
+            "tiles": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "tileSize": {
+              "type": "number"
+            },
+            "encoding": {
+              "enum": ["terrarium", "mapbox", "custom"]
+            },
+            "minzoom": {
+              "type": "number"
+            },
+            "maxzoom": {
+              "type": "number"
+            },
+            "bounds": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number"
+              }
+            },
+            "attribution": {
+              "type": "string"
+            }
+          },
+          "anyOf": [
+            {
+              "required": ["url"]
+            },
+            {
+              "required": ["tiles"]
+            }
+          ]
+        },
+        "exaggeration": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "projection": {
+      "type": "object",
+      "description": "The display projection, which is how a document asks for a globe. Distinct from the core `projection`, which states the CRS the map's content is in.",
+      "properties": {
+        "type": {}
+      },
+      "additionalProperties": true
+    },
+    "transition": {
+      "type": "object",
+      "description": "How paint property changes animate.",
+      "properties": {
+        "duration": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delay": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
