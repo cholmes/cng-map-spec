@@ -226,17 +226,24 @@ and bindable to any source holding that data. A conforming layer style:
 - contains only `version`, `name`, `metadata`, `layers`, and optionally
   `sprite`, `glyphs`, `font-faces` — no `sources`, `center`, `zoom`,
   `bearing`, `pitch`, `projection`, `terrain`, `sky`, `light`;
-- omits `source` on every style layer (the binding source is supplied by
-  whatever applies the style);
+- sets `source` on every style layer to the reserved name `data` (the
+  binding source is supplied by whatever applies the style, which
+  replaces the layer's source regardless of its name);
 - keeps `source-layer` where the data has named layers, per the binding
   rules.
 
-Because it is a subset — not a dialect — of the MapLibre style spec,
-existing editors and validators work on it unchanged. Readers of this
-spec MUST accept full style documents too, applying the four-key rule
-above; the profile just lets publishers promise there is nothing to
-ignore. The inline `style.layers` form is this profile minus the
-envelope.
+Because it is a MapLibre style minus its `sources` — not a dialect —
+MapLibre tools read it once a consumer injects a `data` source (one JSON
+assignment). Note that the strict MapLibre validator requires root
+`sources`, so a profile file alone fails that check; validate the bound
+form. Readers of this spec MUST accept full style documents too, applying
+the four-key rule above; the profile just lets publishers promise there
+is nothing to ignore. The inline `style.layers` form is this profile
+minus the envelope.
+
+The same profile is proposed to Portolan as the "Portolan style"
+([portolan-sdi/portolan-spec#338](https://github.com/portolan-sdi/portolan-spec/pull/338));
+the two definitions are intended to stay identical.
 
 **Merge rules** (how multiple layers' styles become one rendered map):
 
