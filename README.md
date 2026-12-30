@@ -167,6 +167,7 @@ All types:
 | `geojson`        | A GeoJSON document. | `data` (inline GeoJSON object, alternative to `href`) |
 | `geoparquet`     | A [GeoParquet](https://geoparquet.org) file. | — |
 | `flatgeobuf`     | A [FlatGeobuf](https://flatgeobuf.org) file. | — |
+| `ogc-tiles`      | An [OGC API — Tiles](https://docs.ogc.org/is/20-057/20-057.html) tileset. `href` is the tileset resource (its JSON carries the URL template); clients substitute the template per the tile matrix set. | `data_type` (`"vector"`\|`"raster"`, RECOMMENDED), `tile_matrix_set` (default `"WebMercatorQuad"`) |
 | `wms`            | An OGC WMS endpoint (delivers imagery). | `layers` (\[string], **required** — the protocol's own name), `styles` (\[string]), `format`, `transparent`, `dimensions` (object) |
 | `wmts`           | An OGC WMTS endpoint (delivers imagery). | `layer` (string, **required**), `style`, `tile_matrix_set`, `dimensions` (object) |
 | `maplibre-style` | A complete [MapLibre style](https://maplibre.org/maplibre-style-spec/) rendered whole (typically a basemap). | — |
@@ -455,6 +456,10 @@ Named here so reviewers don't have to find them:
   looks the same as a 2 kB GeoJSON file until fetched. A `file:size`-like
   field is a v0.2 candidate.
 - `attribution` allows "HTML or plain text" with no way to tell which.
+- A layer backed by a local file (drag-and-drop) has no document
+  representation: only inline `geojson` can be embedded. Editors MUST
+  warn that such layers are dropped (or must be uploaded) when the map
+  is shared.
 - Antimeridian-crossing `bbox`/`extent` behavior is unspecified.
 - Non-spatial dimensions (`time` sliders etc.) are deferred; the interim
   pattern is dated layers in an exclusive group.

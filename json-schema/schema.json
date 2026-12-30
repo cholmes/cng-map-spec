@@ -284,7 +284,8 @@
                   "type": {
                     "enum": [
                       "pmtiles",
-                      "tilejson"
+                      "tilejson",
+                      "ogc-tiles"
                     ]
                   },
                   "data_type": {
@@ -322,6 +323,7 @@
             "pmtiles",
             "tilejson",
             "xyz",
+            "ogc-tiles",
             "cog",
             "geojson",
             "geoparquet",
@@ -381,7 +383,8 @@
               "type": {
                 "enum": [
                   "pmtiles",
-                  "tilejson"
+                  "tilejson",
+                  "ogc-tiles"
                 ]
               }
             }
@@ -541,6 +544,25 @@
               },
               "dimensions": {
                 "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "ogc-tiles"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "tile_matrix_set": {
+                "type": "string"
               }
             }
           }
