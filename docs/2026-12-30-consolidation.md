@@ -478,3 +478,38 @@ derived legend, so they survive layer changes.
 with the `field` member already there, and completes the legend→filter
 wiring `field` was added for. Derive-plus-overrides needs the
 conformance split (item 2) first.
+
+## Addendum: the RustGIS track (reported after consolidation)
+
+An eighth implementation — a CNG Map reader inside RustGIS (local branch, not
+published) rendering documents headlessly through `rustgis-cli render` — landed
+after the memo above was written. Full notes: `docs/research/rustgis-frictions.md`.
+It confirmed the degraded-slot rule is sufficient (slot interleaving is
+unimplementable in a per-layer compositor, as predicted) and that the alternates
+worked example is the right test. New decisions it adds to the pile:
+
+18. **`cng:label-boundary` has two spellings in the spec** — a `metadata` key and
+    a reserved empty `symbol` layer id. They are not interchangeable (the second
+    changes the basemap's layer count). Pick one.
+19. **Split alternates *choice* from alternates *failover*.** Choice is a pure
+    function of the document; failover means unwinding a half-built layer. Most
+    clients will implement the first only; the text should allow that.
+20. **The expression-profile question got its natural line:** lookup-table
+    expressions (`match`/`case`/`step` over `get` with literal results) are
+    portable; zoom- and state-dependent expressions are a renderer feature. In
+    RustGIS the same stylesheet renders losslessly on the tiled form of a dataset
+    and lossily on the file form — the sharpest version of this problem yet.
+21. **The scale-conversion latitude clause is wrong for desktop GIS** (a baked
+    `cos(lat)` goes stale as the reader pans). Allow a fixed equatorial reference
+    reported as approximated, and move the exclusive-vs-inclusive `maxzoom`
+    latitude into the zoom table itself.
+22. **Say that a style's meaning includes what is absent** — an outline-only
+    style must not grow a default fill in one-symbol symbology models. One
+    warning sentence in the Style Object section prevents a silent solid-fill bug.
+23. **Map-level status**: an unenforced `extent` or ignored `projection` has no
+    layer to hang a report on. The status vocabulary needs a document-level home.
+24. **`data_type` on `tilejson` is sharper than stated**: a wrong value picks the
+    wrong code path before any byte arrives and draws nothing silently.
+
+Its "examples resolve to nothing" complaint was fixed the same afternoon by the
+canonical corpus (13 documents, hrefs verified live).
