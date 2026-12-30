@@ -1,4 +1,4 @@
-name: Validate examples
+name: Validate samples and examples
 
 on:
   push:
@@ -14,4 +14,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install jsonschema
-      - run: python scripts/validate-examples.py
+      - name: Validate samples/ and examples/ against the schema
+        run: python scripts/validate-examples.py
+      - name: Link-check samples/ (every href must resolve)
+        run: python scripts/check-sample-links.py

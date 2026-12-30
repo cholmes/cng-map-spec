@@ -104,6 +104,6 @@ not express.
 
 ## Example
 
-[examples/maplibre-extension.map.json](../../examples/maplibre-extension.map.json)
+[samples/maplibre-extension.map.json](../../samples/maplibre-extension.map.json)
 — a globe with terrain, a styled sky, and a raster layer whose resampling
 is pinned.

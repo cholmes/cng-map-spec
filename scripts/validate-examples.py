@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate every examples/*.map.json against json-schema/schema.json.
+"""Validate every samples/*.map.json and examples/*.map.json against json-schema/schema.json.
 
 Usage: python3 scripts/validate-examples.py
 Exits non-zero if any document fails. Requires `jsonschema` (pip install jsonschema).
@@ -17,9 +17,9 @@ SCHEMA = json.loads((ROOT / "json-schema" / "schema.json").read_text())
 
 def main() -> int:
     validator = jsonschema.Draft202012Validator(SCHEMA)
-    docs = sorted((ROOT / "examples").glob("*.map.json"))
+    docs = sorted((ROOT / "samples").glob("*.map.json")) + sorted((ROOT / "examples").glob("*.map.json"))
     if not docs:
-        print("no examples found", file=sys.stderr)
+        print("no documents found", file=sys.stderr)
         return 1
     failures = 0
     for doc_path in docs:

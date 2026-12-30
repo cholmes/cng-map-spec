@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Example corpus split into samples/ and examples/
+
+- New `samples/` directory: real, renderable maps whose every href
+  resolves to real public data. All twelve formerly-"real" documents
+  moved there (simple, maplibre-extension, store-locators, us-counties,
+  sentinel-2-cog, italy-orthophotos, cog-rescale, ogc-api-tiles,
+  wms-wmts, vector-files, nz-buildings-pmtiles, source-alternates —
+  the last with its deliberate-404 primary documented in its
+  description and asserted by the link check). Client demos now sync
+  from `samples/` only.
+- `examples/` keeps the deliberately-fake teaching documents
+  (remix.map.json, maps-catalog/, default-portrayal.style.json); each
+  map's description now states its URLs are illustrative placeholders.
+- `samples/maplibre-extension.map.json` no longer points at the
+  not-yet-live `cholmes.github.io` pages site: its `extensions[]`
+  identifier and docs link now use resolving
+  `raw.githubusercontent.com` URLs.
+- New `scripts/check-sample-links.py`: every URL in `samples/*.map.json`
+  must answer 200/206 (ranged GET, tile templates substituted, WMS
+  endpoints checked as GetCapabilities); wired into CI alongside the
+  schema validation, which now covers both directories.
+
 ### Decisions from the consolidation memo
 
 All seventeen open items in
