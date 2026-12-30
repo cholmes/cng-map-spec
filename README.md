@@ -199,6 +199,14 @@ Rules:
   one delivery per layer.
 - Editors that rewrite a source (e.g. a fork pointing at a copy) MUST
   drop or re-verify `alternates` rather than carry them blindly.
+- Clients MAY *discover* additional deliveries out of band — e.g. by
+  looking a source's `href` up in a tile service's index (such as
+  `tiles.portolan-sdi.org`, whose per-catalog index joins a tileset's
+  `source_url` to its tile endpoints) — and treat what they find as if
+  it were listed in `alternates`. Discovered deliveries rank after the
+  document's own entries, and clients SHOULD say when they use one.
+  Editors SHOULD write discovered deliveries into `alternates` on save,
+  so the next client gets them without the lookup.
 
 #### Rendering COGs
 
