@@ -188,25 +188,46 @@ Rules:
 - Every entry MUST deliver the same data as the containing source: the
   same features or pixels, and for vector data the same source-layer
   names, so the Layer's `style` and `source_layers` apply to whichever
-  delivery is used.
+  delivery is used. A client cannot verify this; a stale alternate
+  fails like any wrong source, so editors are the ones responsible for
+  keeping entries true.
+- Every entry MUST state its data class where its type has a marker: an
+  `xyz` alternate of vector data MUST carry `format: "mvt"`, and
+  `pmtiles`/`tilejson`/`ogc-tiles` alternates MUST carry `data_type`.
+  A client otherwise guesses, and a wrong guess draws nothing.
 - For raster data whose portrayal lives on the source (e.g. a `cog` with
   render parameters), an alternate SHOULD produce the same visual
   result — e.g. a tile service that applies those same parameters.
-- Clients walk the containing source first, then `alternates` in order,
-  and use the first delivery they support; a client MAY instead pick a
-  later supported entry that serves it better (a desktop client with no
-  PMTiles reader taking the `xyz` entry). A client MUST render at most
-  one delivery per layer.
+- Clients walk the containing source first, then `alternates` in order.
+  **"Support" is not binary**: a client SHOULD take the first delivery
+  it renders *natively*, skipping ones it could only degrade. Worked
+  example: a vector `pmtiles` source with an `xyz` (`format: "mvt"`)
+  alternate — a desktop client whose only PMTiles path is an untiled
+  feature dump SHOULD take the `xyz` entry, even though it technically
+  "supports" PMTiles. A client MUST render at most one delivery per
+  layer, SHOULD try the next delivery when the chosen one fails to
+  load, and SHOULD report when the rendered delivery is not the
+  canonical source.
 - Editors that rewrite a source (e.g. a fork pointing at a copy) MUST
   drop or re-verify `alternates` rather than carry them blindly.
 - Clients MAY *discover* additional deliveries out of band — e.g. by
   looking a source's `href` up in a tile service's index (such as
-  `tiles.portolan-sdi.org`, whose per-catalog index joins a tileset's
-  `source_url` to its tile endpoints) — and treat what they find as if
-  it were listed in `alternates`. Discovered deliveries rank after the
-  document's own entries, and clients SHOULD say when they use one.
+  `tiles.portolan-sdi.org`, whose hashed `/lookup/{prefix}.json` shards
+  join a tileset's `source_url` to its tile endpoints) — and treat what
+  they find as if it were listed in `alternates`. Discovered deliveries
+  rank after the document's own entries; clients SHOULD look up only
+  layers they would otherwise skip or degrade (not turn every map into
+  N third-party requests) and SHOULD say when they use a discovered
+  delivery. The join key is the `href` as the document spells it;
+  services index known spellings of the same object (e.g. the
+  `s3://bucket/key` and gateway-URL forms), and clients MAY try the
+  spellings they know. A discovered *raster preset* bakes its own
+  rendering and so cannot promise the canonical source's render
+  parameters — clients SHOULD treat it as an approximation and say so.
   Editors SHOULD write discovered deliveries into `alternates` on save,
-  so the next client gets them without the lookup.
+  so the next client gets them without the lookup; a written-back entry
+  is a plain Source Object, indistinguishable from an authored one —
+  which is why re-verification on edit is a MUST above.
 
 #### Rendering COGs
 
