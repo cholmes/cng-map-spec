@@ -148,16 +148,20 @@ the lists won:
    getting it wrong is a silently missing icon, which reads to a user as
    a data problem and sends them hunting in the wrong place. Rejecting a
    document is loud and cheap; publishers control their own layer ids.
-3. **`extent.zoom_range` was not renamed.** It is in the memo instead
+3. **`extent.zoom_range` was not renamed.** It went to the memo instead
    (item 13), not applied, because renaming a field is the one change in
-   this batch that breaks documents, and 0.1 is early enough that it
-   should be a decision rather than a drive-by.
+   that batch that breaks documents, and 0.1 is early enough that it
+   should be a decision rather than a drive-by. It was then decided and
+   applied — see item 13.
 
 ## The decision memo
 
-Each item is a question reserved for Chris. Nothing below is decided in
-spec text. Citations are to the seven friction lists and to the research
-notes in `scratchpad/interop/`.
+Each item was a question reserved for Chris. **All seventeen are now
+decided**, and each item below carries its decision: applied to the spec,
+shipped as a draft extension, or deferred to 0.2. The questions,
+evidence, options and recommendations are left as written so the record
+shows what was weighed. Citations are to the seven friction lists and to
+the research notes in `scratchpad/interop/`.
 
 ### 1. QUAC's boundary, and RFC 7396 for style overrides
 
@@ -178,6 +182,8 @@ publisher's updates" needs; replacement defeats it. State the boundary:
 we own `basemap`, camera, `projection`, `slot`, layer order and
 lineage; QUAC owns forms and field rules.
 
+**Decided — RFC 7396 merge patch with the `id` exception, plus the QUAC boundary sentence (applied, this commit).**
+
 ### 2. The conformance split, and a required MapLibre-style core profile
 
 **Question.** What must a *consumer* render, and what may an *exporter*
@@ -196,6 +202,8 @@ named core style profile.
 represent our portal" into a converter PR; the profile makes conformance
 a validator check rather than a runtime argument.
 
+**Decided — the conformance split *and* a named core style profile; option (c) (applied, this commit).** Item 20 folds in here: the profile's expression subset is the line it asked for.
+
 ### 3. Pinning the style dialect
 
 **Question.** Add `style_spec: {dialect: "maplibre", min_version: …}`,
@@ -213,6 +221,8 @@ on an account in good standing. The dialects have diverged: Mapbox-v3's
 the licence trap today; the field is the only way a later reader knows
 which dialect a 2026 document meant. We already argue `fog` is a Mapbox
 spelling, which concedes the distinction is load-bearing.
+
+**Decided — both the normative MapLibre sentence and the `style_spec` field; option (c) (applied, this commit).**
 
 ### 4. `controls` and `interaction` in core
 
@@ -233,6 +243,8 @@ six booleans about how the reader moves the camera — the same subject as
 `view` and `extent`. `controls` is application chrome, and that road
 ends at ArcGIS's `formSignatureInput`.
 
+**Decided — `interaction` in core, `controls` as an extension; options (b)+(d) (applied, this commit; see [extensions/controls](../extensions/controls)).**
+
 ### 5. `basemaps[]` or a single `basemap`
 
 **Question.** One basemap slot, or a list with a selected id?
@@ -250,6 +262,8 @@ eodash instead role-tags links, needing no privileged slot.
 tile vendor into itself; (c) loses what the slot buys, a defined label
 boundary. Spell it `basemaps[]` with `selected`, a lone `basemap` being
 the one-element case.
+
+**Decided — `basemaps[]` with `selected`; option (b), deferred to 0.2 (not applied).**
 
 ### 6. The CRS story
 
@@ -269,6 +283,8 @@ per-source CRS. (c) Both, plus the `102100`→`3857` alias.
 **Recommendation: (c).** (a) alone is honest and useless. The object
 form costs a schema branch; per-source CRS lets a round trip restore
 what it read.
+
+**Decided — the object form, per-source CRS and the `102100` alias; option (c) (applied, this commit).**
 
 ### 7. Data filters
 
@@ -290,6 +306,8 @@ conflated: a *draw* filter, which needs no field, and a *data* filter —
 which rows to fetch. On columnar sources the second is noticed on day
 one.
 
+**Decided — the `filters[]` block, as an extension rather than core; option (c) with (b)'s shape (extension, this commit; see [extensions/filters](../extensions/filters)).**
+
 ### 8. Nested groups, or flat
 
 **Question.** `groups` is flat. Real layer trees nest.
@@ -309,6 +327,8 @@ structure, which is what makes `layers` the one source of draw order; a
 dot-path overloads one string with identity *and* position, so renaming
 a group becomes a rewrite.
 
+**Decided — `parent` on the Group Object; option (b) (applied, this commit).**
+
 ### 9. The document / delta boundary
 
 **Question.** Where does the map document stop and session state begin?
@@ -327,6 +347,8 @@ and opacity. (c) A presentation profile, as CartoFile does.
 expensive version of the same need and breaks at a few hundred
 kilobytes. A canonical delta is a dozen lines. (c) is a second
 specification.
+
+**Decided — the canonical fragment encoding of the delta, as an extension; option (b) shipped per (c)'s packaging (extension, this commit; see [extensions/session-delta](../extensions/session-delta)).**
 
 ### 10. Credentials, and a per-source auth hint
 
@@ -348,6 +370,8 @@ warn-on-credential-shaped-params SHOULD. (c) Both plus `source.auth:
 bug the format invited. (b) alone leaves every commercial basemap and
 real WMTS unshareable, and implementers will invent `source.apiKey`.
 
+**Decided — MUST NOT embed credentials plus the `source.auth` hint; option (c) (applied, this commit).**
+
 ### 11. Annotations
 
 **Question.** Text, arrows, ink, placed images, parametric shapes.
@@ -368,6 +392,8 @@ source type and no new style encoding. Parametric geometry — a circle
 that stays a circle through editing — is unsettled and should not block
 the rest.
 
+**Decided — the Felt shape as an extension now, core if adopted; option (c) (extension, this commit; see [extensions/annotations](../extensions/annotations)).**
+
 ### 12. Reserved names: bookmarks, time, active layer
 
 **Question.** Reserve field names now for things deferred?
@@ -386,6 +412,8 @@ clock. Active layer: `quac:active_collection`, GeoLibre
 free and stops three implementations coining incompatible spellings of
 one word — exactly what reserving `dimensions` prevented. Esri's scar is
 the warning: ship the view primitive, not an authored narrative.
+
+**Decided — reserve all three; option (b), with bookmarks defined in 0.2 (reserved, this commit; definition deferred).**
 
 ### 13. Renaming one of the `maxzoom` conventions
 
@@ -406,6 +434,8 @@ both inclusive. (c) Rename the Layer's.
 same, meaning different things. (c) is wrong — the Layer's exclusivity
 is MapLibre's.
 
+**Decided — rename to `extent.zoom_range: [min, max]`, both inclusive; option (b) (applied, this commit — breaking while 0.1).**
+
 ### 14. A local-file source placeholder
 
 **Question.** May a document name a layer the reader must supply?
@@ -422,6 +452,8 @@ type: a name, optional media type and size. (c) Inline everything.
 **Recommendation: (b).** The present rule asks a desktop client to lie
 or to refuse to save its own work, and users expect save-and-reopen
 before publish. Make it non-conforming for a *published* document.
+
+**Decided — the `local` source type; option (b) (applied, this commit).**
 
 ### 15. Flipping the `slot` default
 
@@ -441,6 +473,8 @@ should be the authored intent, not the lowest common denominator:
 flipping makes correct clients' maps worse to spare the rest a warning.
 The reader is now told, which was the gap.
 
+**Decided — keep (a), pursue (c), do not flip (already applied in `93d552b`; no change this commit).**
+
 ### 16. A `purpose` enum on `alternates`
 
 **Question.** May an alternate say *why* it exists?
@@ -459,6 +493,8 @@ about intent. deck.gl #5: "serves it better" is unconstrained. `size`
 changed behaviour: `rendered` is what the Zarr-via-tile-service case
 needs — a *rendering* of the data, not the data — and `lower-fidelity`
 stops a client preferring a cheap delivery that loses the map.
+
+**Decided — the closed `purpose` enum; option (b) (applied, this commit).**
 
 ### 17. Legend `values`, and derive-plus-overrides
 
@@ -501,6 +537,9 @@ worked example is the right test. New decisions it adds to the pile:
     portable; zoom- and state-dependent expressions are a renderer feature. In
     RustGIS the same stylesheet renders losslessly on the tiled form of a dataset
     and lossily on the file form — the sharpest version of this problem yet.
+    *Decided — folded into item 2: the core style profile makes the lookup-table
+    subset REQUIRED and the renderer-state operators the renderer tier (applied,
+    this commit).*
 21. **The scale-conversion latitude clause is wrong for desktop GIS** (a baked
     `cos(lat)` goes stale as the reader pans). Allow a fixed equatorial reference
     reported as approximated, and move the exclusive-vs-inclusive `maxzoom`
@@ -519,3 +558,6 @@ worked example is the right test. New decisions it adds to the pile:
 
 Its "examples resolve to nothing" complaint was fixed the same afternoon by the
 canonical corpus (13 documents, hrefs verified live).
+
+**Decided — `values` now; option (a), with derive-plus-overrides deferred to 0.2 (applied, this commit).**
+

@@ -2,6 +2,152 @@
 
 ## Unreleased
 
+### Decisions from the consolidation memo
+
+All seventeen open items in
+[docs/2026-12-30-consolidation.md](docs/2026-12-30-consolidation.md) are
+decided; the memo records each choice against its item. Twelve are
+applied to the spec below, four ship as draft extensions, and three are
+deferred to 0.2.
+
+**BREAKING (while 0.1)**
+
+- **`extent.minzoom`/`extent.maxzoom` are renamed to
+  `extent.zoom_range: [min, max]`, both inclusive** (memo 13). Three
+  fields spelled `maxzoom` carried two conventions, and the reader's
+  ceiling was the one spelled like a Layer's while meaning the opposite.
+  The [conventions table](README.md#zoom-and-scale-conventions) removed
+  the implementation error but not the reading error; a differently
+  spelled field does. This breaks every document carrying an `extent`
+  zoom bound — which is why it happens now, at 0.1, rather than never.
+  Clients MAY read the old spelling as a legacy alias; publishers MUST
+  NOT write it. `examples/remix.map.json` and
+  `examples/italy-orthophotos.map.json` are updated.
+
+**Changed**
+
+- **Style overrides merge as [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)
+  JSON Merge Patch**, replacing 0.1.0's replace-and-append rule, with one
+  exception: `layers` merges by each layer's `id`, and an override layer
+  whose `id` the referenced style lacks is **ignored** rather than
+  appended (memo 1). An inline layer now changes one paint property and
+  keeps the rest of the publisher's layer; replacement defeated the
+  reference the patch exists to preserve. The semantics are QUAC's. The
+  **boundary with QUAC** is stated: this spec owns `basemap`, the camera
+  (`view`, `extent`, `interaction`), `projection`, `slot`, layer order
+  and lineage; QUAC owns forms and field rules.
+- **The style dialect is MapLibre's, normatively** (memo 3) —
+  `@maplibre/maplibre-gl-style-spec` (BSD-3-Clause), not Mapbox's, whose
+  package licence is the Mapbox Terms of Service. The dialects have
+  diverged (`imports`, `fragment`, `lights`, `fog`).
+- **`groups` nests** (memo 8). A new optional `parent` on the Group
+  Object points at another group; depth is unbounded, cycles are
+  invalid, and `layers` remains the single source of draw order at any
+  depth. One level does not hold a real QGIS or ArcGIS layer tree. A
+  `parent` pointer was chosen over dot-path names, which overload one
+  string with identity and position.
+- **Alternates choice SHOULD weigh `purpose`** (memo 16): a new closed
+  enum on each alternate — `primary` | `faster` | `fallback` |
+  `lower-fidelity` | `rendered` (the containing source is `primary` by
+  definition). Entries were preference-ordered with nothing saying *why*
+  they existed, so clients scored by source type, which is a guess about
+  intent. A client SHOULD NOT prefer `lower-fidelity` or `rendered` over
+  a readable primary unless its capabilities force it. The
+  Zarr-rendered-as-tiles carve-out now cites `rendered` by name.
+
+**Added**
+
+- **Conformance is split into *consumer* and *exporter*** (memo 2, and
+  memo 20's expression question), in a new **Conformance** section. A
+  consumer MUST render the core profile and MUST report every loss with
+  the status vocabulary; an exporter MAY be lossy but MUST declare what
+  it dropped. Six of seven research files converged on this being the
+  highest-leverage paragraph available: it turns "this format cannot
+  represent our portal" into a converter PR.
+- **A named core style profile**: the subset of MapLibre style JSON a
+  conforming consumer MUST evaluate — layer types `fill`, `line`,
+  `circle`, `symbol`, `raster`, and the lookup-table expression subset
+  (`get`, `has`, `literal`, the comparisons, `all`/`any`/`!`, `case`,
+  `match`, `step`, `interpolate` linear only, `coalesce`, the casts,
+  `zoom` as an `interpolate`/`step` input, `geometry-type`, `concat`,
+  `format`) as REQUIRED. Renderer-state operators (`feature-state`,
+  `heatmap-density`, `line-progress`, `accumulated`, `collator`, the
+  trigonometric operators, exponential and bezier `interpolate`, bare
+  `["zoom"]`) are the **renderer tier**: MAY support, MUST report
+  `approximated` when a style uses one outside their support.
+  Membership is checkable, so a stylesheet can be called a
+  *core-profile style*.
+- **`interaction`**, an optional root object (memo 4): `scroll_zoom`,
+  `drag_pan`, `drag_rotate`, `touch_zoom`, `touch_rotate`, `keyboard`,
+  all booleans defaulting to `true`. Clients honouring embedding SHOULD
+  respect them; scroll capture is the bug every embedder hits.
+  `controls` is explicitly **out of core** — application chrome, and
+  that road ends at ArcGIS's `formSignatureInput`.
+- **The CRS story** (memo 6): `projection` grows an object form
+  `{code, def?, extent?}`, the string form staying as shorthand for
+  `code`; a new optional `source.crs` records the grid a source's own
+  data sits on, so a round trip restores what it read; and **code
+  `102100` MUST be read as `EPSG:3857`**. The honest text stays: a
+  display-only client reports `approximated` at map level.
+- **Credentials** (memo 10): documents **MUST NOT** embed credentials —
+  API keys, tokens, signed URLs — in any field, including inside an
+  `href`; clients SHOULD warn on credential-shaped query parameters, on
+  open and on save. The rule is made usable by a new optional
+  `source.auth: {scheme, name?}` with scheme
+  `none` | `query-param` | `header` | `referrer-restricted` | `oauth` —
+  a hint at what the source needs, never the secret. Without it every
+  commercial basemap is unshareable and implementers invent
+  `source.apiKey`.
+- **A `local` source type** (memo 14): `{type: "local", name,
+  media_type?, size?}`, a layer whose data the reader must supply. Valid
+  in a **working** document; a **published** one MUST NOT contain it.
+  Clients opening one report the layer `skipped` with the file's name.
+  In a desktop GIS most layers are local files, and the old
+  editors-MUST-warn rule asked such a client to lie or to refuse to save
+  its own work.
+- **Legend entries take `values`** (memo 17): the data values an entry
+  covers, as discrete values or `[min, max]` pairs. It pairs with the
+  `field` member and completes the legend→filter wiring `field` was
+  added for.
+- **Reserved names** (memo 12): `bookmarks`, `time` and `active_layer`
+  are reserved at the root and undefined in 0.1, as `dimensions` is.
+  Reserving is free and stops three implementations coining three
+  spellings of one word.
+
+**Extensions** (new `extensions/` entries, each status *draft
+extension*)
+
+- [extensions/filters](extensions/filters) (memo 7) — a `filters[]`
+  block for **data** filters, `{id, field, type, value, domain?,
+  inverted?, applies_to[]}`. The core's "filters need no field" conflated
+  a draw filter with a data filter; a `geoparquet` layer cannot express
+  `WHERE state = 'CA'`, and hyparquet can push down row-group predicates
+  and gets none to push.
+- [extensions/session-delta](extensions/session-delta) (memo 9) — a
+  canonical fragment encoding of `{center, zoom, bearing, pitch}` plus
+  per-layer visibility and opacity against a referenced document. Both
+  clients in this project instead packed the whole document into the URL
+  and break at a few hundred kilobytes.
+- [extensions/annotations](extensions/annotations) (memo 11) — text,
+  arrows, ink and placed images as an inline GeoJSON FeatureCollection
+  with namespaced properties plus groups (Felt's shape, which needs no
+  new source type and no new style encoding). Promotion to core is the
+  plan if it is adopted; parametric geometry stays unsettled.
+- [extensions/controls](extensions/controls) (memo 4) — a stub for
+  application chrome, recording why it is not core.
+
+**Deferred to 0.2**, recorded rather than implemented
+
+- `basemaps[]` with a `selected` id, a lone `basemap` being the
+  one-element case (memo 5). One slot forces every editor to bake a tile
+  vendor into itself.
+- `bookmarks` defined as a list of named views — the view primitive, not
+  an authored story tour (memo 12).
+- Derive-plus-overrides legends, GeoLibre's design: store only the
+  user's edits over a style-derived legend so they survive a layer
+  change (memo 17). It needs the conformance split first, which now
+  exists.
+
 - `examples/` is now the canonical example corpus: the real-data maps
   the client demos shipped (store locators, US counties, Sentinel-2 COG,
   Italy orthophotos from cng-map-remix; PMTiles, COG rescale, OGC API

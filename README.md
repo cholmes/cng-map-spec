@@ -106,13 +106,27 @@ The root of a map document.
 | thumbnail   | string                            | Optional preview image for galleries and link cards. SHOULD be a URL to a small image, absolute or relative to the document; when publishing a map as a file, the convention is a sibling image (e.g. `map.thumbnail.webp`) referenced by relative URL. A `data:image/...` URI is permitted for a fully self-contained document but SHOULD be at most 8 kB; clients MAY strip or regenerate a data-URI thumbnail, and SHOULD NOT include one in a document meant to be shared as text (diffed, packed into a URL, posted inline). Clients SHOULD show the thumbnail when present and MAY render their own preview when absent. |
 | view        | [View Object](#view-object)       | The opening camera: `bbox`, or `center` + `zoom`. Default: fit `extent.bbox` if present, else the union of layer `bbox` values that are present, else the world. |
 | extent      | [Extent Object](#extent-object)   | Constraints on where/how far the reader can navigate. |
-| projection  | string                            | Projection as an authority code, e.g. `"EPSG:3857"`. Default: `"EPSG:3857"` (clients MAY present Web Mercator content on a globe). `view.zoom` and all `minzoom`/`maxzoom` fields are defined against the WebMercatorQuad tiling scheme regardless of display projection. |
+| interaction | [Interaction Object](#interaction-object) | Which input gestures move the camera. |
+| projection  | string \| object                  | Projection as an authority code, e.g. `"EPSG:3857"`, or a [Projection Object](#projection-object) carrying a definition and a validity extent. Default: `"EPSG:3857"` (clients MAY present Web Mercator content on a globe). `view.zoom` and all `minzoom`/`maxzoom`/`zoom_range` fields are defined against the WebMercatorQuad tiling scheme regardless of display projection. |
 | basemap     | [Layer Object](#layer-object)     | The basemap. Uses the same Layer shape; commonly a `maplibre-style` or `xyz` source. See [Rendering](#rendering-a-map-document) for how overlays interleave with basemap labels. |
 | layers      | \[[Layer Object](#layer-object)]  | Overlay layers, **bottom to top**: `layers[0]` draws first and sits at the bottom, the last entry draws last and sits on top. MAY be omitted or empty — a map with no layers and no basemap is a valid blank canvas (editors start there), shown as an empty world. |
 | groups      | \[[Group Object](#group-object)]  | Layer groups, for layer-switcher structure and exclusive visibility. Switcher order follows this array. |
 | legend      | [Legend Object](#legend-object)   | An authored map-level legend. If both this and per-layer legends are present, clients show this first, then the legends of visible layers. |
 | links       | \[[Link Object](#link-object)]    | Typed relations: provenance, self, etc. (A preview image goes in `thumbnail`, not a link.) |
+| style_spec  | object                            | Which style dialect the document's stylesheets are written in: `{dialect, min_version?}`. Absent means `{"dialect": "maplibre"}`. See [Style dialect](#style-dialect). |
 | extensions  | \[string]                         | JSON Schema URIs of the [extensions](#extensions) this document uses. |
+
+**Reserved names.** `bookmarks`, `time` and `active_layer` are reserved
+at the root and **undefined in 0.1** — a conforming document MUST NOT use
+them, and a client MUST NOT assign them a meaning of its own. They are
+reserved for the same reason `dimensions` is (see
+[Inline profile](#inline-profile-stac)): each is a thing six or seven
+peer formats already carry under a different spelling (ArcGIS
+`bookmarks`, kepler `cameraBookmarks[]`, MapStore `mapViews[]`, VC Map
+`viewpoints[]`, QGIS Map Themes; `quac:active_collection`, GeoLibre
+`selectedLayerId`), and reserving one word now is cheaper than
+reconciling three later. `bookmarks` will be defined in 0.2 as a list of
+named views — the view primitive, not an authored narrative tour.
 
 **The `layers` array runs bottom to top; a layer switcher conventionally
 displays it top-first.** Two implementations read the array in opposite
@@ -148,11 +162,74 @@ an opening view — they are different fields on purpose.
 
 Constraints on the reader's navigation, distinct from the opening `view`.
 
-| Field   | Type      | Description |
-| ------- | --------- | ----------- |
-| bbox    | \[number] | Maximum bounds in WGS 84, 4 or 6 numbers as in STAC. Clients SHOULD prevent panning beyond it. |
-| minzoom | number    | Minimum zoom the reader can reach (**inclusive**). |
-| maxzoom | number    | Maximum zoom the reader can reach (**inclusive** — the reader can zoom *to* this level, matching MapLibre's map `maxZoom` option; note a Layer's `maxzoom` is exclusive, matching MapLibre style layers). MUST be ≥ `minzoom`. |
+| Field      | Type      | Description |
+| ---------- | --------- | ----------- |
+| bbox       | \[number] | Maximum bounds in WGS 84, 4 or 6 numbers as in STAC. Clients SHOULD prevent panning beyond it. |
+| zoom_range | \[number] | `[min, max]`, the zooms the reader can reach, **both inclusive** — the reader can zoom *to* either end, matching MapLibre's map `minZoom`/`maxZoom` options. `max` MUST be ≥ `min`. |
+
+**`zoom_range` replaces `extent.minzoom`/`extent.maxzoom`**, which 0.1.0
+spelled exactly like a Layer's pair while meaning something different:
+the extent's `maxzoom` is inclusive, the Layer's is exclusive. Four
+implementation tracks hit it, and QGIS's own converter was found
+subtracting 1 from a `maxzoom` in shipping code. The
+[conventions table](#zoom-and-scale-conventions) removes the
+*implementation* error; it cannot remove the *reading* error, which is
+two fields spelled the same meaning different things. One differently
+spelled field can. Clients MAY read the 0.1.0 spelling as a legacy
+alias; publishers MUST NOT write it.
+
+### Interaction Object
+
+Which input gestures move the camera. Every field is a boolean and every
+default is `true`.
+
+| Field        | Description |
+| ------------ | ----------- |
+| scroll_zoom  | The scroll wheel (or trackpad) zooms. |
+| drag_pan     | Dragging pans. |
+| drag_rotate  | Dragging with the secondary button (or modifier) changes `bearing` and `pitch`. |
+| touch_zoom   | Pinch zooms. |
+| touch_rotate | Two-finger twist rotates. |
+| keyboard     | Arrow and `+`/`-` keys move the camera. |
+
+`interaction` is in the core because it is the same subject as `view`
+and `extent` — how the reader moves the camera — and because
+`scroll_zoom` alone earns it: scroll capture is the bug every embedder
+of a map hits, and the author of an embedded map is the one who knows
+whether the page scrolls or the map does. A client honouring embedding
+SHOULD respect these fields; one that cannot MAY ignore them, reporting
+`approximated` at [map level](#layer-status).
+
+Application chrome — which buttons and panels a viewer draws — is
+deliberately **not** in the core; see
+[extensions/controls](extensions/controls).
+
+### Projection Object
+
+The object form of `projection`, for the projections an authority code
+alone does not deliver.
+
+| Field  | Type      | Description |
+| ------ | --------- | ----------- |
+| code   | string    | **REQUIRED.** Authority code, e.g. `"EPSG:28992"`. The string form of `projection` is shorthand for this field alone. |
+| def    | string    | A definition of the CRS — PROJ string or WKT2 — for clients whose reprojection library has no registry lookup. |
+| extent | \[number] | Validity extent in the projected CRS's own units, 4 numbers. |
+
+Non-3857 documents are the single biggest blocker to the European SDI
+cluster, and a bare code does not clear it: Tailormap ships EPSG:28992
+with WKT, proj4, bounds *and* unit, and geobox renders six European CRSs
+with a different basemap catalogue per projection. `def` and `extent`
+are what a client needs to do more than name the projection.
+
+**`102100` MUST be read as `EPSG:3857`.** It is Esri's code for Web
+Mercator and appears throughout ArcGIS Web Map JSON; a converter that
+passes it through unaliased produces a document no other client resolves.
+
+**A display-only client is conforming.** In QGIS `projection` governs
+display and nothing else, so a document's scale bounds come out in the
+wrong place. Such a client MUST report `approximated` at
+[map level](#layer-status) naming the projection, rather than claim the
+document was honoured.
 
 ### Layer Object
 
@@ -225,8 +302,11 @@ All types:
 | Field | Type   | Description |
 | ----- | ------ | ----------- |
 | type  | string | **REQUIRED.** One of the types below. |
-| href  | string | **REQUIRED** (except `geojson` with inline `data`). Absolute URL, or relative to the map document (see [General rules](#general-rules)). |
+| href  | string | **REQUIRED** (except `geojson` with inline `data` and `local`). Absolute URL, or relative to the map document (see [General rules](#general-rules)). |
 | size  | integer | Total transfer size of this delivery in bytes, approximate. See [Size](#size). |
+| crs   | string | The CRS the source's own data is in, as an authority code — what the client reads, not what the map displays. See [Source CRS](#source-crs). |
+| auth  | object | What the source needs in order to be fetched, never the secret itself: `{scheme, name?}`. See [Credentials](#credentials). |
+| purpose | string | Why this delivery exists: `primary` \| `faster` \| `fallback` \| `lower-fidelity` \| `rendered`. On the containing source it is `primary` by definition. See [Alternate deliveries](#alternate-deliveries). |
 | alternates | \[[Source Object](#source-object)] | Other deliveries of the same data, in the author's order of preference after the containing source. See [Alternate deliveries](#alternate-deliveries). Entries MUST NOT carry `alternates` of their own. |
 
 | `type`           | Description | Additional fields |
@@ -242,6 +322,37 @@ All types:
 | `wms`            | An OGC WMS endpoint (delivers imagery). `href` is the service endpoint; clients append their own `GetMap` parameters. | `layers` (\[string], **required** — the protocol's own name), `styles` (\[string]), `format`, `transparent`, `dimensions` (object) |
 | `wmts`           | An OGC WMTS service (delivers imagery). `href` is the **GetCapabilities URL**. See [wmts](#wmts) for `template`, the way to avoid fetching it. | `layer` (string, **required**), `style`, `format`, `tile_matrix_set`, `template` (string), `dimensions` (object) |
 | `maplibre-style` | A complete [MapLibre style](https://maplibre.org/maplibre-style-spec/) rendered whole (typically a basemap). | — |
+| `local`          | Data the reader must supply — a file on the authoring machine, not a URL. Valid in a **working** document, non-conforming in a published one. See [local](#local). | `name` (string, **required**), `media_type`, `size` |
+
+#### local
+
+A `local` source names a layer whose data the document does not carry and
+cannot fetch: a file the author dragged in. It has no `href`.
+
+```json
+{ "type": "local", "name": "rivers.shp", "media_type": "application/octet-stream", "size": 2847104 }
+```
+
+It exists because in a desktop client *most* layers are local files, so
+without it exporting a real QGIS project writes a document holding a
+fraction of the map the user is looking at — or the client refuses to
+save its own work. Users expect save-and-reopen to work before they
+publish anything, and 0.1.0's editors-MUST-warn rule asked a desktop
+client to lie or to lose the layer.
+
+- A `local` source is valid in a **working document**: one that stays on
+  the machine that wrote it, or in that application's own storage.
+- A **published** document — shared beyond the authoring machine, served
+  at a URL, posted in a link, written to a catalog — MUST NOT contain
+  one. Publishing is where "resolvable from the document alone" is a
+  promise, and a `local` source is the one source type that breaks it.
+  Editors MUST either upload the data and rewrite the source, or refuse
+  to publish, and MUST say which layer is the obstacle.
+- A client opening a document that contains one reports the layer
+  [`skipped`](#layer-status) with `name` as the reason, so the reader is
+  told *which* file is missing rather than that something went wrong.
+  A client MAY offer to re-supply it; `name`, `media_type` and `size`
+  are there to let the reader recognise the right file.
 
 #### data_type
 
@@ -291,6 +402,64 @@ On `alternates` it does second duty as a cost model: it is the one
 machine-readable ground a client has for preferring a later delivery to
 an earlier one (see [Alternate deliveries](#alternate-deliveries)).
 
+#### Source CRS
+
+`crs` is an authority code for the grid the source's own data sits on —
+`"EPSG:28992"` on a Dutch GeoPackage-derived GeoParquet, `"EPSG:32633"`
+on a UTM COG. It is independent of the document's `projection`, which is
+a display choice.
+
+It is optional and it is a hint: the file's own header is authoritative
+wherever a client can read one, exactly as with
+[`data_type`](#data_type). Two things need it. A round trip through a
+client that reads a projected source, reprojects it and saves the
+document has nowhere to record what it read, so the next editor loses it.
+And a client that cannot reproject can decide to report the layer
+[`skipped`](#layer-status) *before* fetching the file rather than after
+reading its header — which for the UTM COG case (see
+[Rendering COGs](#rendering-cogs)) is the difference between a fast
+honest skip and a wasted range read.
+
+#### Credentials
+
+**A map document MUST NOT embed credentials** — API keys, access tokens,
+signed URLs, SAS query strings, session cookies — in any field, including
+inside an `href`. A map document is a thing made to be shared, forked and
+cataloged; a token in one is a leak the format invited. This is not
+hypothetical: UNDP GeoHub's saved styles embed live Azure SAS tokens in
+`pmtiles://…?sv=…&sig=…` today, and kepler.gl maintains a
+credential-field denylist precisely because its format never said this.
+
+Clients SHOULD warn when a source URL carries **credential-shaped query
+parameters** (`key`, `api_key`, `apikey`, `token`, `access_token`, `sig`,
+`signature`, `sv`, `se`, `st`, `X-Amz-Signature`, …) — on open, so a
+reader knows a shared document may carry someone's secret, and on save,
+so an editor does not write one. A warning, not a rejection: the list is
+a heuristic and a false positive MUST NOT cost the reader the map.
+
+The field that keeps this rule usable is `auth`, a statement of what the
+source *needs*:
+
+| Field  | Type   | Description |
+| ------ | ------ | ----------- |
+| scheme | string | **REQUIRED.** `"none"` (default if `auth` is absent), `"query-param"`, `"header"`, `"referrer-restricted"`, `"oauth"`. |
+| name   | string | The parameter or header name the credential goes in, where the scheme has one, e.g. `"api_key"` or `"Authorization"`. |
+
+```json
+{ "type": "xyz", "href": "https://tiles.example.com/{z}/{x}/{y}.webp",
+  "auth": { "scheme": "query-param", "name": "api_key" } }
+```
+
+A client supplies the credential from its own configuration — a user
+setting, an environment variable, a key the embedding application holds
+— and MUST NOT take one from the document. Where it has none, it reports
+the layer [`skipped`](#layer-status) with the scheme as the reason,
+which is a sentence a reader can act on ("this map needs a MapTiler
+key") rather than a 401 they cannot. Without `auth`, every commercial
+basemap and most real WMTS services are unshareable under the rule
+above, and implementers invent `source.apiKey` — which puts the secret
+back in the document.
+
 #### wmts
 
 `wmts` is the exception to this spec's opening promise — "no capabilities
@@ -334,7 +503,9 @@ Rules:
   delivery is used. For raster data: the same pixels, **or a rendering
   of them** — a tile service drawing a Zarr store or a COG is a valid
   alternate even though it serves finished pixels rather than the
-  data. A client cannot verify any of this; a stale alternate fails
+  data. Such an entry SHOULD declare `purpose: "rendered"`, which is
+  what tells a client it is looking at a picture of the data rather than
+  the data. A client cannot verify any of this; a stale alternate fails
   like any wrong source, so editors are the ones responsible for
   keeping entries true.
 - Every entry MUST state its data class where its type has a marker: an
@@ -352,6 +523,27 @@ Rules:
   better" is otherwise the client's taste against the author's order, and
   two clients reorder differently. A publisher who wants a delivery
   preferred should put it first *and* make the cost visible.
+- Entries MAY carry **`purpose`**, a closed enum saying *why* the entry
+  exists. The containing source is `primary` by definition and need not
+  spell it.
+
+  | `purpose` | Meaning |
+  | --------- | ------- |
+  | `primary` | The canonical delivery. Implicit on the containing source. |
+  | `faster` | The same content, cheaper or closer. Pair it with `size`. |
+  | `fallback` | For environments that cannot read the ones before it. |
+  | `lower-fidelity` | Less of the data: coarser tiles, dropped attributes, a decimated geometry. |
+  | `rendered` | A *rendering* of the data rather than the data — a tile service drawing a Zarr store or a COG. |
+
+  Entries are ordered by author preference, but order alone cannot
+  distinguish "faster", "the only one this environment reads" and
+  "a cheaper thing that loses the map", so clients were left scoring by
+  source type — a guess about intent. **Choice SHOULD weigh `purpose`**:
+  a client SHOULD NOT prefer a `lower-fidelity` or `rendered` entry over
+  a `primary` it can read natively unless its own capabilities force it,
+  and when it does take one it SHOULD report the layer
+  [`approximated`](#layer-status) naming the purpose. `size` answers only
+  "faster"; these are the cases that change what the reader sees.
 - For raster data whose portrayal lives on the source (e.g. a `cog` with
   render parameters), an alternate SHOULD produce the same visual
   result — e.g. a tile service that applies those same parameters.
@@ -475,11 +667,37 @@ Drawing rules for a data source. At least one of `href` and `layers`.
 | href   | string    | URL of a MapLibre style document. |
 | layers | \[object] | Inline [MapLibre style layers](https://maplibre.org/maplibre-style-spec/layers/) (at least one). |
 
-When both are given, the inline `layers` **patch** the referenced style:
-an inline layer whose `id` matches a referenced style layer's `id`
-replaces it; other inline layers apply after the referenced ones. This
-lets an editor change one color on a cataloged layer while keeping the
-reference to the publisher's stylesheet (and its future updates).
+When both are given, the inline `layers` **patch** the referenced style.
+
+**The patch is an [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396) JSON
+Merge Patch, with one exception: `layers` merges by each layer's `id`,
+and an override layer whose `id` the referenced style does not contain is
+ignored.** An inline layer therefore merges into the referenced layer of
+the same id property by property — `{"id": "roads", "paint":
+{"line-color": "#f00"}}` changes the colour and keeps every other paint
+and layout property the publisher wrote — and, per RFC 7396, an explicit
+`null` member deletes the member it names. An inline layer naming an id
+the style lacks is *ignored*, not appended: an override is a statement
+about something that exists, and a publisher who has since removed a
+layer has made a change the override has no standing to undo.
+
+0.1.0 said replace-and-append, which defeats the thing the patch is for.
+"Change one colour, keep the publisher's stylesheet and its future
+updates" is the case every editor hit, and replacing the whole layer
+object means the editor must fetch the publisher's style, inline it
+entire, and throw away the reference — which is how a cataloged layer
+stops tracking its catalog. These merge semantics are QUAC's,
+deliberately: QUAC *merges* where this spec replaced, and *ignores*
+where it appended.
+
+**The boundary with QUAC.** QUAC is the sibling STAC profile for
+interactive catalog clients, and the two are meant to compose rather than
+overlap. This spec owns the **map**: `basemap`, the camera (`view`,
+`extent`, `interaction`), `projection`, `slot`, layer order, and lineage
+(`derived_from`, `uses`, `provenance`). QUAC owns **forms and field
+rules** — how a client collects input about a dataset and what it does
+with it. Where both could plausibly define a field, the one that decides
+a picture is this spec's and the one that decides a control is QUAC's.
 
 MapLibre style JSON is the single style encoding of this spec. From a
 referenced style document, **only `layers`, `sprite`, `glyphs` and
@@ -517,6 +735,34 @@ implementations split between binding everything and binding nothing.
 
 If no `style` is given for a data source, clients use the
 [default portrayal](#default-portrayal).
+
+#### Style dialect
+
+**The style encoding of this spec is the MapLibre style specification —
+[`@maplibre/maplibre-gl-style-spec`](https://github.com/maplibre/maplibre-gl-js/tree/main/src/style-spec)
+(BSD-3-Clause) — and not Mapbox's.** "Mapbox style JSON" and "MapLibre
+style JSON" were the same document once and are not now: Mapbox v3's
+`imports`, `fragment`, `lights` and `fog` have no MapLibre equivalent,
+and this spec already argues that `fog` is a Mapbox spelling (MapLibre
+puts fog inside `sky`), which concedes the distinction is load-bearing.
+The licence makes the choice as well as the divergence does:
+`@mapbox/mapbox-gl-style-spec` is published under the Mapbox Terms of
+Service, conditional on an account in good standing, which no
+specification can require of its implementers.
+
+The optional root field `style_spec` records the dialect in the document,
+so a reader in 2030 does not have to date the file to know what a
+stylesheet in it meant:
+
+| Field       | Type   | Description |
+| ----------- | ------ | ----------- |
+| dialect     | string | **REQUIRED** when `style_spec` is present. `"maplibre"` is the only value defined in 0.1. |
+| min_version | string | The lowest style-spec version that renders this document's styles as authored, e.g. `"8"` or a MapLibre release. A client older than it SHOULD report `approximated`. |
+
+**`style_spec` absent means `{"dialect": "maplibre"}`.** It is a field
+for stating what is already true, not a switch: nothing in 0.1 reads a
+non-MapLibre dialect, and a document declaring one is not a conforming
+0.1 document.
 
 #### Default portrayal
 
@@ -625,10 +871,30 @@ the two definitions are intended to stay identical.
 | --------------- | ------ | ----------- |
 | id              | string | **REQUIRED.** Referenced by Layer `group`. |
 | title           | string | Title for the layer switcher. |
+| parent          | string | `id` of another Group Object, making this group its child. Absent means the group sits at the top level. A value matching no Group Object is ignored (the group is top-level). |
 | visibility_mode | string | `"independent"` (default): layers toggle freely. `"exclusive"`: at most one layer in the group is visible. If more than one member is `visible` when the map loads, clients MUST show only the **last in `layers` order**. An exclusive group MAY have no visible layer (the user can turn the last one off). |
 
 Groups structure the layer switcher only; render order is always the
 `layers` array (members of a group need not be contiguous).
+
+**Groups nest, through `parent`.** `groups` stays a flat array; the tree
+is the `parent` pointers read over it. Depth is unbounded. A cycle — a
+group reachable from itself through `parent` — makes the document
+**invalid**; clients MUST NOT follow one, and a client that finds one
+SHOULD treat the groups in it as top-level and report at
+[map level](#layer-status) rather than hang.
+
+One level does not hold a real layer tree: ArcGIS `GroupLayer` recurses,
+and so do QGIS layer trees, QWC2, Masterportal, Tailormap, GeoLibre and
+uMap. A `parent` pointer was chosen over a dot-path name (VC Map's
+spelling) because a dot-path overloads one string with both identity and
+position, so renaming a group rewrites every descendant.
+
+**Depth changes nothing about drawing.** `layers` remains the single
+source of draw order at any tree depth — a group is switcher structure,
+never a render unit, and a nested group's members may be scattered
+through `layers` exactly as a top-level group's may. This is the whole
+reason the tree is kept out of `layers`.
 
 The tie-break reads the same way the array does: last in `layers` order
 is **top-most on the map**, and therefore the **first row** of a
@@ -662,6 +928,18 @@ the definitions stay identical.
 | ------ | ------ | ----------- |
 | label  | string | **REQUIRED.** |
 | symbol | object | **REQUIRED.** Tagged union on `type`, below. |
+| values | \[any] | Which data values of the Legend's `field` this entry covers: discrete values (`["CA", "OR"]`), or `[min, max]` pairs for ranges (`[[0, 100], [100, 500]]`). |
+
+`values` is what makes a legend clickable. `field` already names the
+attribute an entry classifies; `values` says which of its values the
+entry stands for, which is the other half a client needs to turn a
+legend row into a filter without parsing the style's expressions. It
+closes the gap a derived legend cannot: a `match` expression has
+categories but no labels, so a legend derived from it "MAY produce a
+legend less informative than no legend", while an authored entry with
+both a label and its values is wired to the data. Give `field` whenever
+`values` is present; an entry with `values` and no `field` names values
+of nothing.
 
 Symbol types (colors are CSS color strings; lengths are CSS pixels):
 
@@ -705,15 +983,18 @@ it mirrors — so they are collected here rather than left one table apart.
 | Field | Meaning | Bound |
 | ----- | ------- | ----- |
 | `view.zoom` | The opening zoom. | Not a bound; a position. |
-| `extent.minzoom` | Lowest zoom the reader can reach. | **Inclusive** (`zoom >= minzoom`). |
-| `extent.maxzoom` | Highest zoom the reader can reach. | **Inclusive** (`zoom <= maxzoom`) — matching MapLibre's map `maxZoom` option. |
+| `extent.zoom_range` | `[min, max]`: the zooms the reader can reach. | **Both inclusive** (`min <= zoom <= max`) — matching MapLibre's map `minZoom`/`maxZoom` options. |
 | Layer `minzoom` | Layer hidden below this zoom. | **Inclusive** (shown at `zoom >= minzoom`). |
 | Layer `maxzoom` | Layer hidden from this zoom up. | **Exclusive** (shown at `zoom < maxzoom`) — matching MapLibre style-layer semantics. |
 | `xyz` `min_tile_zoom` | Lowest zoom tiles exist for. | **Inclusive.** |
 | `xyz` `max_tile_zoom` | Highest zoom tiles exist for; clients overzoom above it. | **Inclusive.** |
 | Style-layer `minzoom`/`maxzoom` | MapLibre's own, applied in addition to the Layer's. | Inclusive / exclusive, as MapLibre defines. |
 
-Three of these are `maxzoom` and two of the three are inclusive. This is
+Two of these are spelled `maxzoom` and they agree: the Layer's is
+exclusive, the `xyz` one inclusive, and they are about different things
+(what to draw, and what exists). The reader's own ceiling used to be a
+third `maxzoom`, spelled like the Layer's and meaning the opposite; it
+is now `extent.zoom_range`, which cannot be misread as either. This is
 the field implementers get wrong, and the bug appears at exactly one
 zoom level, which is why the table exists.
 
@@ -772,6 +1053,111 @@ clients that convert once. Such a client
 MAY also treat the exclusive `maxzoom` as inclusive — the exclusive bound
 exists only to match MapLibre style layers, and a one-level edge is not
 worth a second scale convention. Report it the same way.
+
+## Conformance
+
+Conformance has two directions, and 0.1.0 defined neither. A client that
+*reads* a map document and one that *writes* one are held to different
+promises, and collapsing them is what made "MapLibre style JSON,
+unmodified" read as a wall: an implementer at a portal, a desktop GIS or
+a tile renderer correctly concluded their system could not represent a
+map document, and stopped. Split, the same sentence is an invitation to
+write a converter.
+
+### Consumer conformance
+
+A **conforming consumer** reads a map document and renders it. It MUST:
+
+- resolve every source type it claims to support, and report every one
+  it does not as [`skipped`](#layer-status) with the type as the reason
+  — never fail the document;
+- evaluate every stylesheet in the
+  [core style profile](#core-style-profile) below, to the letter;
+- honour `layers` order, `visible`, `opacity`, Layer
+  `minzoom`/`maxzoom`, `view` and `extent`;
+- honour `slot` or report the affected layers per
+  [Degraded placement](#degraded-placement);
+- **report every loss**, per layer or at map level, using the
+  [status vocabulary](#layer-status) — an `approximated` with a reason
+  is conforming; a silent approximation is not.
+
+The last is the whole of it. A consumer may be unable to do almost
+anything in this list and still conform, provided a reader is told. What
+it may not do is draw something other than the document and call it the
+document.
+
+### Exporter conformance
+
+A **conforming exporter** writes a map document from its own model. It
+MUST:
+
+- write a document that validates against the JSON Schema, with every
+  REQUIRED field present and every reference absolutized;
+- write no credentials (see [Credentials](#credentials)) and no `local`
+  source in a published document (see [local](#local));
+- **declare what it dropped.** An exporter MAY be lossy — most will be,
+  because most systems carry symbology, tools and state this spec has no
+  field for — but it MUST surface a list of what did not survive, in
+  terms its user can act on ("3 layers used labels with expressions this
+  export cannot represent"), at export time.
+
+An exporter MUST NOT silently write a document that looks complete and
+is not. A converter from ArcGIS Web Map JSON that drops `popupInfo`
+formatting and says so is conforming; one that drops it quietly is not,
+because the next reader has no way to know the map they are looking at
+is partial.
+
+### Core style profile
+
+The **core style profile** is the subset of MapLibre style JSON that a
+conforming consumer MUST evaluate. It exists so that conformance is a
+check a validator can run on a document, rather than an argument about a
+renderer at runtime — and so a publisher can promise a stylesheet will
+render the same everywhere, which is what "MapLibre style JSON,
+unmodified" implied and could not deliver.
+
+**Layer types.** `fill`, `line`, `circle`, `symbol`, `raster`. A
+consumer MUST evaluate all five. Everything else the style spec defines
+— `fill-extrusion`, `heatmap`, `hillshade`, `color-relief`,
+`background` in an overlay — is outside the profile.
+
+**Expressions: the lookup-table subset, REQUIRED.** These are pure
+functions of a feature's properties and the zoom, which is why they
+port: every renderer family surveyed can evaluate them, and a style
+built from them needs *zero* translation to reach Esri's published
+capability matrix.
+
+| | Operators |
+| --- | --- |
+| Data access | `get`, `has`, `geometry-type` |
+| Literals | `literal` |
+| Comparison | `==`, `!=`, `<`, `<=`, `>`, `>=` |
+| Logic | `all`, `any`, `!` |
+| Branching | `case`, `match`, `step` |
+| Interpolation | `interpolate` with **`["linear"]` only** |
+| Null handling | `coalesce` |
+| Casts | `to-number`, `to-string`, `to-boolean` |
+| Zoom | `zoom`, as the input of `interpolate` or `step` |
+| Strings | `concat`, `format` |
+
+**Expressions: the renderer tier, OPTIONAL.** `feature-state`,
+`heatmap-density`, `line-progress`, `accumulated`, `collator`,
+`resolved-locale`, the trigonometric and arithmetic operators,
+`interpolate` with `exponential` or `cubic-bezier`, `image`,
+`within`, `distance`, `index-of`, `slice`, and everything else. A
+consumer MAY support any of them. When a style it renders **uses** an
+operator outside its own support, it MUST report the layer
+[`approximated`](#layer-status) naming the operator. `zoom` outside
+`interpolate`/`step` is in this tier too: `["zoom"]` read as a bare
+value is the one structural loss measured across the renderer families,
+because it is a function of the frame rather than of the feature.
+
+**Membership is checkable.** A stylesheet using only the profile's layer
+types and only the REQUIRED operators is a **core-profile style**;
+validators can decide this from the file, and publishers SHOULD say so
+where they publish stylesheets beside data. A style outside the profile
+is still a valid stylesheet and still renders in MapLibre — it just
+carries no promise about anywhere else.
 
 ## Layer status
 
@@ -852,8 +1238,8 @@ The normative client algorithm:
       [Degraded placement](#degraded-placement) requires.
 3. **Groups.** Enforce exclusive visibility (last visible member wins).
 4. **Camera and limits.** Apply `view` (or its default), then `extent` as
-   navigation constraints (`extent.maxzoom` is the highest *reachable*
-   zoom, inclusive).
+   navigation constraints (`extent.zoom_range` bounds the *reachable*
+   zooms, both ends inclusive), then `interaction` as gesture settings.
 5. **UI.** Build the layer switcher from `groups` order then ungrouped
    layers in `layers` order (top-most first is conventional); show
    attribution of all visible layers; show the map-level legend, then
@@ -909,7 +1295,9 @@ The core stays small; everything else is an extension, the STAC model:
 - An extension is identified by a **JSON Schema URI** listed in the
   document's `extensions` array, and owns a **field prefix** (e.g.
   `maplibre:`). Its fields may appear at any level (Map, Layer, Source,
-  basemap) as its schema defines.
+  basemap) as its schema defines. An extension that adds no document
+  fields at all — [session-delta](extensions/session-delta) specifies a
+  URL fragment — needs no prefix and is not listed in `extensions`.
 - Clients that do not know an extension ignore its fields (the
   unknown-fields rule); validators validate against each listed schema
   they can fetch and ignore the rest.
@@ -937,9 +1325,22 @@ The core stays small; everything else is an extension, the STAC model:
   add. A document stripped of all extension fields MUST remain a valid,
   sensible map.
 
-Defined here: [extensions/maplibre](extensions/maplibre) — the
-`maplibre:` vendor extension (light, sky, terrain, projection,
-transition, paint overrides).
+Defined here:
+
+| Extension | Status | What it adds |
+| --------- | ------ | ------------ |
+| [maplibre](extensions/maplibre) | Proposal | The `maplibre:` vendor extension — light, sky, terrain, projection, transition, paint overrides. |
+| [filters](extensions/filters) | Draft | A `filters[]` block for **data** filters: which rows to fetch, as opposed to the draw filter a style layer already carries. |
+| [session-delta](extensions/session-delta) | Draft | A canonical fragment encoding of reader session state — camera plus per-layer visibility and opacity — against a referenced document. |
+| [annotations](extensions/annotations) | Draft | Text, arrows, ink and placed images, as an inline GeoJSON FeatureCollection with namespaced properties plus groups. |
+| [controls](extensions/controls) | Stub | Application chrome: which UI controls a viewer draws. Deliberately out of the core. |
+
+The four draft extensions are decisions deferred rather than refused:
+each is a thing enough peer formats carry that reserving a shape for it
+is worth more than leaving three implementations to coin three. An
+extension that implementations adopt is a candidate to graduate into the
+core, field names intact — which is the route
+[annotations](extensions/annotations) in particular is on.
 
 ## Best practice: a maps catalog
 
@@ -1021,29 +1422,24 @@ Named here so reviewers don't have to find them:
 - `attribution` allows "HTML or plain text" with no way to tell which.
 - `thumbnail` carries no dimensions, aspect ratio or media type, so a
   gallery cannot lay a card out before the bytes arrive.
-- `alternates` entries cannot say *why* they exist. `size` gives a cost,
-  but "the only delivery this environment can read" and "lower fidelity"
-  are still inferred from the type.
 - `popup.attributes` has no "everything the data has" option, so a
   reader clicking a feature with none of the named attributes gets an
   empty popup. Vector-tile properties vary by tile and by zoom, which
   makes an exhaustive list impossible to author.
-- Annotation layers — text, arrows, freehand ink, placed images, the
-  parametric shapes an author draws rather than loads — have no
-  representation at all. This is the most-implemented thing the spec
-  lacks.
-- A layer backed by a local file (drag-and-drop) has no document
-  representation: only inline `geojson` can be embedded. Editors MUST
-  warn that such layers are dropped (or must be uploaded) when the map
-  is shared.
+- Annotations are an [extension](extensions/annotations), not core, and
+  **parametric geometry** is unsolved in it either way: a circle an
+  author draws is a circle until it is saved, and then it is a polygon.
 - Antimeridian-crossing `bbox`/`extent` behavior is unspecified.
-- Non-spatial dimensions (`time` sliders etc.) are deferred; the interim
-  pattern is dated layers in an exclusive group.
-- Filters need no field: MapLibre style layers carry `filter`, so a
-  shared filtered view is just a style. (Under review — a *draw* filter
-  and a *data* filter are not the same thing, and a `geoparquet` layer
-  cannot express the latter. See
-  [the consolidation memo](docs/2026-12-30-consolidation.md).)
+- Non-spatial dimensions (`time` sliders etc.) are deferred; `time` is
+  [reserved](#map-object) and undefined. The interim pattern is dated
+  layers in an exclusive group.
+- There is **one basemap slot**, which forces every editor to bake a
+  tile vendor into itself — both editors here shipped a basemap switcher
+  and both apologised for it. `basemaps[]` with a `selected` id, a lone
+  `basemap` being the one-element case, is planned for 0.2.
+- Legends are authored only. GeoLibre's derive-plus-overrides — store
+  the user's edits as overrides over a legend derived from the style, so
+  they survive a layer change — is the better design and waits on 0.2.
 
 ## Design notes
 
