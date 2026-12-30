@@ -185,11 +185,14 @@ to — and that source MAY list `alternates`.
 
 Rules:
 
-- Every entry MUST deliver the same data as the containing source: the
-  same features or pixels, and for vector data the same source-layer
-  names, so the Layer's `style` and `source_layers` apply to whichever
-  delivery is used. A client cannot verify this; a stale alternate
-  fails like any wrong source, so editors are the ones responsible for
+- Every entry MUST deliver the same content as the containing source.
+  For vector data: the same features and the same source-layer names,
+  so the Layer's `style` and `source_layers` apply to whichever
+  delivery is used. For raster data: the same pixels, **or a rendering
+  of them** — a tile service drawing a Zarr store or a COG is a valid
+  alternate even though it serves finished pixels rather than the
+  data. A client cannot verify any of this; a stale alternate fails
+  like any wrong source, so editors are the ones responsible for
   keeping entries true.
 - Every entry MUST state its data class where its type has a marker: an
   `xyz` alternate of vector data MUST carry `format: "mvt"`, and
