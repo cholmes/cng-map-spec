@@ -561,3 +561,111 @@ canonical corpus (13 documents, hrefs verified live).
 
 **Decided — `values` now; option (a), with derive-plus-overrides deferred to 0.2 (applied, this commit).**
 
+## Authoring frictions from the flagship samples
+
+The eight flagship samples were the first documents written as *maps*
+rather than as spec tests: real datasets, surveyed from the Portolan
+registry and the wider ecosystem, every href live and link-checked.
+Authoring them surfaced five more frictions. All are flagged for 0.2
+except item 25, which is decided and fixed now.
+
+### 25. Extension identity vs hosting
+
+**Question.** Which URL *names* an extension (and the core schema)?
+
+**Evidence.** The schemas' `$id` said `cholmes.github.io` while that
+site 404'd (Pages was never enabled), so the documents that actually
+shipped cite `raw.githubusercontent.com` in `extensions[]` — the
+declared identifier and the only URL that resolved contradicted each
+other, and the link checker enforced the contradiction: a sample citing
+the canonical identifier failed CI.
+
+**Decided — fixed (this commit).** GitHub Pages is now live on the
+repo. The canonical identifiers are the
+`https://cholmes.github.io/cng-map-spec/...` URLs, applied across the
+schemas' `$id`, the samples' `extensions[]` arrays, and the
+describedby/derived_from links that had fallen back to raw URLs.
+`raw.githubusercontent.com` stays out of normative identity.
+
+### 26. No per-layer time-slice field
+
+**Question.** How does a layer say *which time* of a time-varying
+dataset it shows?
+
+**Evidence.** The Hurricane Melissa NHC cone dataset carries 80
+advisories; the sample pins the final one only by hard-coding a draw
+filter `advisory_seq == 80` — a styling mechanism doing a data-slicing
+job, invisible to any time UI. The GIBS daily sample works only because
+that service accepts the literal string `default` for `{Time}`; a
+dimensioned service without that convenience has no document-level home
+for the value.
+
+**Options.** (a) Leave it to draw filters and service defaults. (b)
+Give the reserved `time` name (item 12) a per-layer data-slice member.
+(c) A generic per-layer `dimensions` map.
+
+**Recommendation: (b), flagged 0.2.** The reserved `time` at 0.2
+should include a per-layer data slice, coordinated with the filters
+extension so a slice and a `range` filter on the same field do not
+fight.
+
+### 27. `purpose: "rendered"` has no vector story
+
+**Question.** Is a `rendered` alternate meaningful for a vector layer?
+
+**Evidence.** A server rendering of a vector layer bakes a style into
+pixels — and it is the *server's* style, not the document's. The layer's
+own `style`, its legend wiring, its tooltips all describe something the
+delivered pixels do not show. The enum invites implementers to try it
+anyway; nothing in 0.1.x says what a client should do with the
+document's style when the delivery is somebody else's rendering of the
+same features.
+
+**Options.** (a) State that `rendered` is raster-only. (b) Define the
+style contract for a vector rendering (the server honours the
+document's style, or declares which style it baked).
+
+**Recommendation: (a) at 0.2, flagged 0.2** — one sentence closes the
+hole; (b) is a service-coordination problem the document format cannot
+enforce alone.
+
+### 28. Raster legends can't wire values
+
+**Question.** Does `legend.field` + `values` mean anything on a raster
+layer?
+
+**Evidence.** On a raster, `field` means a band — and a pre-colorized
+RGBA COG has no class band at all. WorldCover's legend is therefore
+authored colors with no `values`: correct to look at, wired to nothing.
+The legend→filter interaction that `field` + `values` was added for
+(item 17) is vector-only in practice.
+
+**Options.** (a) Acknowledge the asymmetry in the Legend section. (b)
+Derive `values` from a colormap/classification member when one exists.
+
+**Recommendation: (a) at 0.2, flagged 0.2** — say legend wiring is
+defined for vector layers and for rasters with a class band; (b) is a
+possible later addition once render parameters carry colormaps.
+
+### 29. An xyz alternate of a dimensioned WMTS is a snapshot
+
+**Question.** What does an `xyz` alternate of a WMTS layer with
+`dimensions` actually deliver?
+
+**Evidence.** The GIBS sample's `xyz` fallbacks bake the dimension
+value (the date) into the URL template. The WMTS primary is a
+time-varying layer; its alternate is a snapshot of one slice. A client
+that switches deliveries silently changes the layer's semantics from
+"daily imagery" to "this one day".
+
+**Options.** (a) One explicit sentence in the alternates or wmts
+section. (b) Forbid alternates across dimensioned sources.
+
+**Recommendation: (a) at 0.2, flagged 0.2** — the snapshot is often
+exactly what the author wants (a pinned fallback); it just must be
+named for what it is.
+
+**Operational notes.** `tiles.portolan-sdi.org`'s raster tiler answered
+502 throughout 2026-12-30 (the vector side stayed healthy); the
+world-land-cover sample's `rendered` alternate depends on it.
+
