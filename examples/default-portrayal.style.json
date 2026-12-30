@@ -1,0 +1,60 @@
+{
+  "version": 8,
+  "name": "Cloud-Native Map default portrayal",
+  "metadata": {
+    "cng:profile": "layer-style",
+    "cng:role": "default-portrayal",
+    "cng:note": "The normative default portrayal for a feature source with no style. Neutral grey-blue, keyed on geometry type, so that two clients drawing the same style-less layer draw the same thing."
+  },
+  "layers": [
+    {
+      "id": "default-fill",
+      "type": "fill",
+      "source": "data",
+      "filter": ["==", ["geometry-type"], "Polygon"],
+      "paint": {
+        "fill-color": "#4a6f8a",
+        "fill-opacity": 0.35
+      }
+    },
+    {
+      "id": "default-fill-outline",
+      "type": "line",
+      "source": "data",
+      "filter": ["==", ["geometry-type"], "Polygon"],
+      "layout": {
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#2c4557",
+        "line-width": 1
+      }
+    },
+    {
+      "id": "default-line",
+      "type": "line",
+      "source": "data",
+      "filter": ["==", ["geometry-type"], "LineString"],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#2c4557",
+        "line-width": 1.5
+      }
+    },
+    {
+      "id": "default-circle",
+      "type": "circle",
+      "source": "data",
+      "filter": ["==", ["geometry-type"], "Point"],
+      "paint": {
+        "circle-color": "#4a6f8a",
+        "circle-radius": 4,
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 1
+      }
+    }
+  ]
+}

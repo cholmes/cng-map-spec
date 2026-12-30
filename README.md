@@ -59,13 +59,30 @@ This spec is independent of STAC but designed to compose with it:
   ignoring fields it does not know. (During `0.x`, minor versions play
   the major-version role.)
 - **Relative references** (`source.href`, `style.href`,
-  `provenance.href`, link `href`s, legend image `href`s) resolve against
-  the map's `self` link if present, otherwise against the URL the
-  document was retrieved from. Clients that fork or re-save a map to a
-  new location MUST absolutize all relative references first. A document
-  shared without a retrieval URL (a local file, a document packed into a
-  link) has no base: such documents MUST use absolute references, and
-  editors MUST absolutize when exporting or sharing them.
+  `provenance.href`, link `href`s, legend image `href`s, and
+  **`thumbnail`**) resolve against the map's `self` link if present,
+  otherwise against the URL the document was retrieved from. Clients that
+  fork or re-save a map to a new location MUST absolutize all relative
+  references first. A document shared without a retrieval URL (a local
+  file, a document packed into a link) has no base: such documents MUST
+  use absolute references, and editors MUST absolutize when exporting or
+  sharing them.
+  - **`thumbnail` is named explicitly** because it is the one reference
+    that is not under an `href` key. The obvious absolutizer walks `href`
+    keys and silently leaves a relative thumbnail broken; this bit at
+    least one implementation. Skip `data:` URIs.
+  - **URL templates are carved out.** An `xyz` `href` containing `{z}`,
+    `{x}`, `{y}` or `{s}` is a template, not a URL. If it is relative, a
+    client resolves it as a URL and then **restores the braces** —
+    percent-encoding them, as a URL parser will, breaks the template.
+    An absolute template passes through untouched. Publishers SHOULD use
+    absolute templates and avoid the problem; the same applies to a
+    `wmts` `template`.
+- **Forks drop the thumbnail.** A fork inherits `thumbnail` from its
+  parent, so until it is saved its card shows a picture of a map that no
+  longer exists — including layers the forker removed. A client that
+  forks a map SHOULD drop `thumbnail` or regenerate it, and MUST NOT
+  carry it over as the fork's own.
 - **Unsupported source types**: a client that does not support a source
   type SHOULD skip the layer and inform the user, and MUST NOT fail the
   whole map.
@@ -153,7 +170,7 @@ The `basemap` uses the same object (`slot`, `group`, `popup` and
 | source      | [Source Object](#source-object)     | **REQUIRED.** Where the layer's data or imagery comes from. |
 | provenance  | [Provenance Object](#provenance-object) | Catalog provenance: the STAC Item/Collection this source came from. |
 | style       | [Style Object](#style-object)       | Drawing rules. Applies only to sources that deliver **data** (vector tiles, GeoJSON, GeoParquet, FlatGeobuf). MUST NOT be given where the source delivers rendered imagery (raster tiles, WMS/WMTS images, COGs, complete styles). See `data_type` on tiled sources. |
-| opacity     | number                              | 0–1, default `1`. Multiplies the `*-opacity` paint properties of every style layer this layer expands to (`fill-opacity`, `line-opacity`, `circle-opacity` and `circle-stroke-opacity`, `raster-opacity`, `icon-opacity` and `text-opacity`, …). Where an opacity is itself an expression, clients wrap it in a multiplication; where that is impossible (e.g. a whole `maplibre-style` basemap), clients MAY approximate or ignore it. |
+| opacity     | number                              | 0–1, default `1`. Multiplies the `*-opacity` paint properties of every style layer this layer expands to. See [Opacity](#opacity). |
 | visible     | boolean                             | Whether the layer is shown when the map loads. Default `true`. |
 | minzoom     | number                              | Layer hidden below this zoom (**inclusive**: shown at `zoom >= minzoom`). |
 | maxzoom     | number                              | Layer hidden from this zoom up (**exclusive**: shown at `zoom < maxzoom`, matching MapLibre style-layer semantics). MUST be > `minzoom` if both are given. |
@@ -161,6 +178,36 @@ The `basemap` uses the same object (`slot`, `group`, `popup` and
 | group       | string                              | `id` of a [Group Object](#group-object). A value matching no Group Object is ignored (the layer is ungrouped). |
 | popup       | [Popup Object](#popup-object)       | What to show on feature interaction. Ignored for imagery sources (clients MAY instead offer a pixel-value query for `cog`). |
 | legend      | [Legend Object](#legend-object)     | An authored legend for this layer. |
+
+#### Opacity
+
+A Layer's `opacity` multiplies the `*-opacity` paint property of every
+style layer the Layer expands to (`fill-opacity`, `line-opacity`,
+`circle-opacity` and `circle-stroke-opacity`, `raster-opacity`,
+`icon-opacity` and `text-opacity`, …). Where such a property is itself an
+expression, clients wrap it in a multiplication.
+
+- **A style layer's own `*-opacity` MUST NOT pre-bake the Layer's
+  `opacity`.** The two compose at render time, once. A stylesheet that
+  bakes it in double-applies the moment a reader moves the slider, and a
+  stylesheet published beside a dataset has no business knowing what a
+  map will set.
+- **The set of opacity-bearing paint properties is renderer-defined.**
+  It is not a closed list in this spec and cannot be: `hillshade` has no
+  `*-opacity` property at all, `color-relief` spells its own differently,
+  and new layer types arrive with the style spec. A client that cannot
+  apply `opacity` to a given style layer warns and renders it at full
+  opacity — it MUST NOT drop the layer.
+- **Whole-layer and per-feature compositing differ visibly.** A renderer
+  that composites the layer once shows one translucent shape where two
+  features overlap; a renderer that folds opacity into a per-feature
+  colour shows two stacked translucent shapes, and the overlap reads
+  darker. Neither is wrong, both were measured, and the difference is
+  reportable: a client folding opacity per feature SHOULD report affected
+  layers as [`approximated`](#layer-status).
+
+A client that cannot apply opacity to a whole embedded stylesheet (a
+`maplibre-style` basemap) MAY ignore it, reporting `approximated`.
 
 ### Source Object
 
@@ -378,6 +425,20 @@ the CRS as the reason, rather than drawing it in the wrong place. A
 is, not what grid it is on, so a reader still cannot know whether it can
 draw the layer without fetching the header.
 
+#### Feature identity
+
+RFC 7946 does not require a GeoJSON Feature to have an `id`, and most
+published data has none. But a stable per-feature id is what makes
+hover and selection work (MapLibre's `feature-state` needs one), what
+`["id"]` reads in an expression, and what lets a reader's selection
+survive a re-save or a round-trip through another client. Publishers
+SHOULD give features stable ids — in the `id` member for GeoJSON and
+FlatGeobuf, in the feature id for vector tiles, in a column named by the
+data's own metadata for GeoParquet — and SHOULD keep them stable across
+releases. Clients MUST NOT invent ids that outlive a session: an index
+into whatever arrived first is not an identity, and two clients will
+disagree about it.
+
 ### Provenance Object
 
 Optional catalog provenance for a layer. Clients never need it to render;
@@ -421,8 +482,63 @@ referenced style document, **only `layers`, `sprite`, `glyphs` and
 
 This lets one stylesheet serve both the tiled and the file form of the
 same data. Style-layer `minzoom`/`maxzoom`/`visibility` apply in addition
-to the Layer Object's fields. If no `style` is given for a data source,
-clients use a default portrayal.
+to the Layer Object's fields.
+
+**Bind optimistically.** Testing `source-layer` against the data means
+reading a tile, and a style is built before any tile is fetched. Clients
+MAY bind every style layer before the data arrives and let the ones
+naming a missing `source-layer` draw nothing: a style layer bound to
+a source-layer that is not there is harmless — it is the *unbound* layer
+that loses the map. `source_layers`, when present, is **authoritative**:
+a client MUST restrict binding to it without fetching anything, which is
+the whole reason to publish it. 0.1.0 left the fallback unstated and
+implementations split between binding everything and binding nothing.
+
+If no `style` is given for a data source, clients use the
+[default portrayal](#default-portrayal).
+
+#### Default portrayal
+
+[examples/default-portrayal.style.json](examples/default-portrayal.style.json)
+is **the** normative default portrayal: a Layer Style profile document
+with a fill, a line and a circle layer keyed on geometry type, in neutral
+colours. Clients rendering a **feature source** (`geojson`,
+`flatgeobuf`, `geoparquet`) with no `style` MUST draw it as that document
+describes, up to their own translation loss. It costs one JSON file and
+removes a class of "why does it look different here" reports: 0.1.0 said
+only "clients use a default portrayal", so two conforming clients
+rendered the same style-less layer in different colours — for exactly the
+documents most likely to be machine-generated.
+
+For a **tiled vector source** with no `style` and no `source_layers`
+there is nothing to default to: the document never names the layers
+inside the archive, so a client cannot write even a geometry-keyed
+style. Reporting the layer [`skipped`](#layer-status) with that as the
+reason is conforming, and is what a client SHOULD do rather than
+range-read an archive to invent a portrayal. With `source_layers` given,
+apply the default portrayal to each named layer.
+
+#### maplibre-style as an overlay
+
+A `maplibre-style` source is usually a basemap, but it is a legal
+overlay, and a whole stylesheet brings its own sources, ids and ordering.
+Clients MUST:
+
+1. **Namespace its sources** under `<layer.id>:` — every source id
+   becomes `<layer.id>:<source-id>`.
+2. **Namespace its layer ids** the same way, `<layer.id>:<style-layer-id>`,
+   matching merge rule 1.
+3. **Rewire** every style layer's `source` to the namespaced name.
+4. **Drop its `background` layer.** A background covers everything below
+   it, which for an overlay means the basemap.
+5. Apply the Layer Object's `slot`, `visible`, `opacity` and
+   `minzoom`/`maxzoom` to **all** of its layers, not just the first.
+
+Its `center`, `zoom`, `bearing`, `pitch`, `projection`, `terrain`, `sky`
+and `light` are ignored, as for a basemap; its `glyphs` and `sprite`
+enter the document-wide merge below. A renderer that cannot host a second
+whole stylesheet reports the layer [`skipped`](#layer-status) — this is
+architectural, not a bug.
 
 #### Layer Style profile
 
@@ -470,6 +586,17 @@ the two definitions are intended to stay identical.
    `line-pattern` values accordingly. Icon names built from expressions
    cannot be rewritten — a known limitation; stylesheet authors SHOULD
    use literal names.
+   - **The basemap's sprite id is `default`**, MapLibre's reserved
+     unprefixed sprite. Once any layer stylesheet contributes a named
+     sprite, MapLibre requires every sprite to be named, including the
+     basemap's, and the basemap's own icon names are unprefixed — so
+     `default` is the only id that leaves them resolvable.
+   - MapLibre separates sprite id from icon name with `:`, so a
+     `layer.id` containing `:` produces an unresolvable icon name. Layer
+     ids SHOULD avoid `:`. A client meeting one in a layer whose
+     stylesheet declares a sprite MUST reject the document rather than
+     render it with silently missing icons — a missing icon looks like a
+     data problem and sends the reader hunting in the wrong place.
 
 ### Group Object
 
@@ -852,3 +979,6 @@ the record of the STAC-only vs. independent-spec discussion.
   with provenance links, groups, legend, COG + GeoParquet layers.
 - [examples/maps-catalog](examples/maps-catalog) — a STAC Collection +
   Item publishing a map.
+- [examples/default-portrayal.style.json](examples/default-portrayal.style.json)
+  — the normative [default portrayal](#default-portrayal), as a Layer
+  Style profile document. Not a map.
