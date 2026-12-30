@@ -771,10 +771,13 @@ Rules:
 
 > The vocabulary is taken from the clients that independently invented
 > one: `cng-map-remix`'s `packages/map-doc/src/status.ts` uses exactly
-> these seven terms, and RustGIS's `Report`/`Notes` draw the same
-> distinctions. Where every implementation ships its own words for "the
-> server said 404" versus "its group gave the slot away", two maps cannot
-> be compared.
+> these seven terms, and RustGIS reports per-layer loss as a `Report` of
+> `approximated(layer, reason)` notes, proposing `skipped` /
+> `approximated` / `ignored` as the three words a spec should define.
+> (`ignored` — unknown fields, with a count — is a property of the
+> document, not of a layer, and is left to validators.) Where every
+> implementation ships its own words for "the server said 404" versus
+> "its group gave the slot away", two maps cannot be compared.
 
 ## Rendering a map document
 
@@ -861,9 +864,24 @@ The core stays small; everything else is an extension, the STAC model:
   they can fetch and ignore the rest.
 - **Vendor extensions** are the expected starting point: a client that
   needs options the core deliberately omits (e.g. a MapLibre client
-  capturing `light`, `terrain`, `sky`, `fog`, globe options) publishes
-  them under its prefix. An extension that several implementations
-  adopt is a candidate to graduate into the core, field names intact.
+  capturing `light`, `terrain`, `sky`, globe options) publishes them
+  under its prefix. An extension that several implementations adopt is a
+  candidate to graduate into the core, field names intact. (There is no
+  `fog`: MapLibre has no top-level fog object — fog lives inside `sky`.
+  Naming a field after another renderer's spelling is how a vendor
+  extension goes wrong.)
+- **An extension needing a delivery type the core lacks inlines a full
+  source object under its own prefix** rather than adding an arm to the
+  core's closed source union. `maplibre:terrain` does exactly this: it
+  carries a whole `raster-dem` source, because a DEM is not a layer
+  anyone draws and adding a source type to serve one renderer's terrain
+  would be the tail wagging the dog. If the feature graduates, the
+  source type graduates with it.
+- **An extension that changes the basemap does not thereby change the
+  overlays.** `maplibre:terrain` affects the basemap only; how — or
+  whether — overlays drape over terrain is renderer-defined. Measured:
+  in one renderer, enabling terrain makes every overlay vanish; in
+  another they draw flat and visibly offset from the draped basemap.
 - An extension MUST NOT change the meaning of core fields; it may only
   add. A document stripped of all extension fields MUST remain a valid,
   sensible map.
@@ -944,16 +962,25 @@ Named here so reviewers don't have to find them:
 
 - The sprite-merge rule can't rewrite icon names built from expressions.
 - Basemap label interleaving keys on the first labeled `symbol` layer,
-  which is a heuristic. A style-declared label boundary (e.g. a slot
-  convention in basemap styles) would be better.
+  which is a heuristic. `cng:label-boundary` is reserved for a
+  style-declared boundary (see [Degraded placement](#degraded-placement))
+  but no basemap publishes it yet.
 - `cog` portrayal assumes a client-side renderer; there is no portable
-  way to delegate to a tiler. Browser clients also honor only a subset
-  of the render parameters today; a required core subset plus optional
-  hints may be needed.
-- There is no size or cost hint on file sources: a 2 GB GeoParquet file
-  looks the same as a 2 kB GeoJSON file until fetched. A `file:size`-like
-  field is a v0.2 candidate.
+  way to delegate to a tiler.
 - `attribution` allows "HTML or plain text" with no way to tell which.
+- `thumbnail` carries no dimensions, aspect ratio or media type, so a
+  gallery cannot lay a card out before the bytes arrive.
+- `alternates` entries cannot say *why* they exist. `size` gives a cost,
+  but "the only delivery this environment can read" and "lower fidelity"
+  are still inferred from the type.
+- `popup.attributes` has no "everything the data has" option, so a
+  reader clicking a feature with none of the named attributes gets an
+  empty popup. Vector-tile properties vary by tile and by zoom, which
+  makes an exhaustive list impossible to author.
+- Annotation layers — text, arrows, freehand ink, placed images, the
+  parametric shapes an author draws rather than loads — have no
+  representation at all. This is the most-implemented thing the spec
+  lacks.
 - A layer backed by a local file (drag-and-drop) has no document
   representation: only inline `geojson` can be embedded. Editors MUST
   warn that such layers are dropped (or must be uploaded) when the map
@@ -962,7 +989,10 @@ Named here so reviewers don't have to find them:
 - Non-spatial dimensions (`time` sliders etc.) are deferred; the interim
   pattern is dated layers in an exclusive group.
 - Filters need no field: MapLibre style layers carry `filter`, so a
-  shared filtered view is just a style.
+  shared filtered view is just a style. (Under review — a *draw* filter
+  and a *data* filter are not the same thing, and a `geoparquet` layer
+  cannot express the latter. See
+  [the consolidation memo](docs/2026-12-30-consolidation.md).)
 
 ## Design notes
 

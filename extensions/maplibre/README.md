@@ -53,6 +53,16 @@ way to say `raster-resampling: nearest`, `raster-hue-rotate` or
 | source       | object | **REQUIRED.** A MapLibre [`raster-dem`](https://maplibre.org/maplibre-style-spec/sources/#raster-dem) source object, with `url` or `tiles`. |
 | exaggeration | number | Default `1`. |
 
+**Terrain affects the basemap only.** Whether, and how, overlay layers
+drape over the terrain is renderer-defined and this extension does not
+promise it. Measured across two implementations of the same document:
+one makes every overlay *vanish* when terrain is enabled (not float —
+vanish), the other draws overlays flat and visibly offset from the
+draped basemap. A client applying terrain SHOULD report every overlay
+layer as `approximated`. The same holds for `maplibre:projection:
+globe`, which can break camera registration for a renderer compositing
+overlays in its own canvas.
+
 The elevation source is named here rather than referenced because the
 core's closed source-type set has no digital-elevation member: a DEM is
 not a layer anyone draws, and adding a `raster-dem` type to the core to
