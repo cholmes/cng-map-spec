@@ -59,7 +59,10 @@ This spec is independent of STAC but designed to compose with it:
   `provenance.href`, link `href`s, legend image `href`s) resolve against
   the map's `self` link if present, otherwise against the URL the
   document was retrieved from. Clients that fork or re-save a map to a
-  new location MUST absolutize all relative references first.
+  new location MUST absolutize all relative references first. A document
+  shared without a retrieval URL (a local file, a document packed into a
+  link) has no base: such documents MUST use absolute references, and
+  editors MUST absolutize when exporting or sharing them.
 - **Unsupported source types**: a client that does not support a source
   type SHOULD skip the layer and inform the user, and MUST NOT fail the
   whole map.
@@ -84,7 +87,7 @@ The root of a map document.
 | extent      | [Extent Object](#extent-object)   | Constraints on where/how far the reader can navigate. |
 | projection  | string                            | Projection as an authority code, e.g. `"EPSG:3857"`. Default: `"EPSG:3857"` (clients MAY present Web Mercator content on a globe). `view.zoom` and all `minzoom`/`maxzoom` fields are defined against the WebMercatorQuad tiling scheme regardless of display projection. |
 | basemap     | [Layer Object](#layer-object)     | The basemap. Uses the same Layer shape; commonly a `maplibre-style` or `xyz` source. See [Rendering](#rendering-a-map-document) for how overlays interleave with basemap labels. |
-| layers      | \[[Layer Object](#layer-object)]  | Overlay layers, bottom to top. REQUIRED unless `basemap` is present; MAY be omitted or empty only if `basemap` is present. |
+| layers      | \[[Layer Object](#layer-object)]  | Overlay layers, bottom to top. MAY be omitted or empty — a map with no layers and no basemap is a valid blank canvas (editors start there), shown as an empty world. |
 | groups      | \[[Group Object](#group-object)]  | Layer groups, for layer-switcher structure and exclusive visibility. Switcher order follows this array. |
 | legend      | [Legend Object](#legend-object)   | An authored map-level legend. If both this and per-layer legends are present, clients show this first, then the legends of visible layers. |
 | links       | \[[Link Object](#link-object)]    | Typed relations: provenance, self, thumbnail, etc. |
@@ -110,7 +113,7 @@ Constraints on the reader's navigation, distinct from the opening `view`.
 | ------- | --------- | ----------- |
 | bbox    | \[number] | Maximum bounds in WGS 84, 4 or 6 numbers as in STAC. Clients SHOULD prevent panning beyond it. |
 | minzoom | number    | Minimum zoom the reader can reach (**inclusive**). |
-| maxzoom | number    | Maximum zoom the reader can reach (**inclusive** — the reader can zoom *to* this level). MUST be ≥ `minzoom`. |
+| maxzoom | number    | Maximum zoom the reader can reach (**inclusive** — the reader can zoom *to* this level, matching MapLibre's map `maxZoom` option; note a Layer's `maxzoom` is exclusive, matching MapLibre style layers). MUST be ≥ `minzoom`. |
 
 ### Layer Object
 
@@ -143,7 +146,10 @@ A tagged union on `type`. v0.1.0 defines the following types; the set is
 **closed per spec version** — new types arrive by revision, not by
 registration. (OWS Context's open "offerings" registry is the
 anti-pattern: it put a dispatch table between the document and the first
-pixel.)
+pixel.) Closed means a conforming *publisher* writes only these types and
+fields; consistent with the unknown-fields rule, a *validator* MAY warn
+on unknown source fields but MUST NOT reject them, so newer minor
+versions stay readable.
 
 All types:
 
@@ -190,12 +196,18 @@ building the `uses` graph for remixing.
 
 ### Style Object
 
-Drawing rules for a data source. Exactly one of `href` and `layers`.
+Drawing rules for a data source. At least one of `href` and `layers`.
 
 | Field  | Type      | Description |
 | ------ | --------- | ----------- |
 | href   | string    | URL of a MapLibre style document. |
 | layers | \[object] | Inline [MapLibre style layers](https://maplibre.org/maplibre-style-spec/layers/) (at least one). |
+
+When both are given, the inline `layers` **patch** the referenced style:
+an inline layer whose `id` matches a referenced style layer's `id`
+replaces it; other inline layers apply after the referenced ones. This
+lets an editor change one color on a cataloged layer while keeping the
+reference to the publisher's stylesheet (and its future updates).
 
 MapLibre style JSON is the single style encoding of this spec. From a
 referenced style document, **only `layers`, `sprite`, `glyphs` and
@@ -307,7 +319,7 @@ Symbol types (colors are CSS color strings; lengths are CSS pixels):
 | Field      | Type      | Description |
 | ---------- | --------- | ----------- |
 | attributes | \[string] | **REQUIRED.** Property names to show, in order. Clients label them with the property name unless the data's metadata (e.g. `table:columns`) provides titles/units. |
-| trigger    | string    | `"click"` (default) or `"hover"`. |
+| trigger    | string    | `"click"` (default) or `"hover"`. Clients without hover (touch) treat `"hover"` as `"click"`. |
 
 ### Link Object
 
@@ -333,8 +345,12 @@ The normative client algorithm:
    load the style whole (its `center`/`zoom`/`bearing`/`pitch`/`terrain`/
    `sky`/`light` are ignored; everything else applies). For other source
    types, synthesize a minimal style around the source. Record the index
-   of the basemap style's **first `symbol` layer**: this is the
-   *label boundary*.
+   of the basemap style's first `symbol` layer **whose layout has a
+   `text-field`**, falling back to the first `symbol` layer, else the end
+   of the basemap's layers: this is the *label boundary*. (The
+   `text-field` test matters on real basemaps: e.g. OpenFreeMap Liberty's
+   first `symbol` layer is a road arrow at index 61, while its first
+   label is at index 88.)
 2. **Overlays, bottom to top.** For each entry of `layers`:
    a. Resolve the source; if the type is unsupported, skip the layer and
       surface a warning.
@@ -428,12 +444,17 @@ Divergences and conversion rules (v0.1):
 Named here so reviewers don't have to find them:
 
 - The sprite-merge rule can't rewrite icon names built from expressions.
-- Basemap label interleaving keys on "first `symbol` layer," which is a
-  heuristic; styles with non-label symbols low in the stack will
-  misplace the boundary. A style-declared label boundary (e.g. a slot
+- Basemap label interleaving keys on the first labeled `symbol` layer,
+  which is a heuristic. A style-declared label boundary (e.g. a slot
   convention in basemap styles) would be better.
 - `cog` portrayal assumes a client-side renderer; there is no portable
-  way to delegate to a tiler.
+  way to delegate to a tiler. Browser clients also honor only a subset
+  of the render parameters today; a required core subset plus optional
+  hints may be needed.
+- There is no size or cost hint on file sources: a 2 GB GeoParquet file
+  looks the same as a 2 kB GeoJSON file until fetched. A `file:size`-like
+  field is a v0.2 candidate.
+- `attribution` allows "HTML or plain text" with no way to tell which.
 - Antimeridian-crossing `bbox`/`extent` behavior is unspecified.
 - Non-spatial dimensions (`time` sliders etc.) are deferred; the interim
   pattern is dated layers in an exclusive group.

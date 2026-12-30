@@ -3,95 +3,213 @@
   "$id": "https://cholmes.github.io/cng-map-spec/v0.1.0/schema.json",
   "title": "Cloud-Native Map",
   "type": "object",
-  "required": ["map_version", "type", "title"],
+  "required": [
+    "map_version",
+    "type",
+    "title"
+  ],
   "properties": {
-    "map_version": { "type": "string", "pattern": "^0\\.1\\.\\d+$" },
-    "type": { "const": "Map" },
-    "id": { "type": "string" },
-    "title": { "type": "string", "minLength": 1 },
-    "description": { "type": "string" },
-    "attribution": { "type": "string" },
-    "license": { "type": "string" },
-    "created": { "type": "string", "format": "date-time" },
-    "updated": { "type": "string", "format": "date-time" },
-    "keywords": { "type": "array", "items": { "type": "string" } },
-    "view": { "$ref": "#/$defs/view" },
-    "extent": { "$ref": "#/$defs/extent" },
-    "projection": { "type": "string" },
-    "basemap": { "$ref": "#/$defs/layer" },
+    "map_version": {
+      "type": "string",
+      "pattern": "^0\\.1\\.\\d+$"
+    },
+    "type": {
+      "const": "Map"
+    },
+    "id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "attribution": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "created": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "view": {
+      "$ref": "#/$defs/view"
+    },
+    "extent": {
+      "$ref": "#/$defs/extent"
+    },
+    "projection": {
+      "type": "string"
+    },
+    "basemap": {
+      "$ref": "#/$defs/layer"
+    },
     "layers": {
       "type": "array",
-      "items": { "$ref": "#/$defs/layer" }
+      "items": {
+        "$ref": "#/$defs/layer"
+      }
     },
     "groups": {
       "type": "array",
-      "items": { "$ref": "#/$defs/group" }
+      "items": {
+        "$ref": "#/$defs/group"
+      }
     },
-    "legend": { "$ref": "#/$defs/legend" },
+    "legend": {
+      "$ref": "#/$defs/legend"
+    },
     "links": {
       "type": "array",
-      "items": { "$ref": "#/$defs/link" }
+      "items": {
+        "$ref": "#/$defs/link"
+      }
     }
   },
-  "anyOf": [
-    {
-      "required": ["layers"],
-      "properties": { "layers": { "minItems": 1 } }
-    },
-    { "required": ["basemap"] }
-  ],
   "$defs": {
     "bbox": {
       "type": "array",
       "oneOf": [
-        { "minItems": 4, "maxItems": 4 },
-        { "minItems": 6, "maxItems": 6 }
+        {
+          "minItems": 4,
+          "maxItems": 4
+        },
+        {
+          "minItems": 6,
+          "maxItems": 6
+        }
       ],
-      "items": { "type": "number" }
+      "items": {
+        "type": "number"
+      }
     },
     "view": {
       "type": "object",
-      "required": ["center", "zoom"],
+      "required": [
+        "center",
+        "zoom"
+      ],
       "properties": {
         "center": {
           "type": "array",
           "minItems": 2,
           "maxItems": 2,
-          "items": { "type": "number" }
+          "items": {
+            "type": "number"
+          }
         },
-        "zoom": { "type": "number", "minimum": 0, "maximum": 24 },
-        "bearing": { "type": "number" },
-        "pitch": { "type": "number", "minimum": 0, "maximum": 85 }
+        "zoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "bearing": {
+          "type": "number"
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 85
+        }
       }
     },
     "extent": {
       "type": "object",
       "properties": {
-        "bbox": { "$ref": "#/$defs/bbox" },
-        "minzoom": { "type": "number", "minimum": 0, "maximum": 24 },
-        "maxzoom": { "type": "number", "minimum": 0, "maximum": 24 }
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "minzoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "maxzoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        }
       }
     },
     "layer": {
       "type": "object",
-      "required": ["id", "source"],
+      "required": [
+        "id",
+        "source"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "title": { "type": "string" },
-        "description": { "type": "string" },
-        "attribution": { "type": "string" },
-        "bbox": { "$ref": "#/$defs/bbox" },
-        "source": { "$ref": "#/$defs/source" },
-        "provenance": { "$ref": "#/$defs/provenance" },
-        "style": { "$ref": "#/$defs/style" },
-        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
-        "visible": { "type": "boolean" },
-        "minzoom": { "type": "number", "minimum": 0, "maximum": 24 },
-        "maxzoom": { "type": "number", "minimum": 0, "maximum": 24 },
-        "slot": { "enum": ["below-labels", "above-labels"] },
-        "group": { "type": "string" },
-        "popup": { "$ref": "#/$defs/popup" },
-        "legend": { "$ref": "#/$defs/legend" }
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "style": {
+          "$ref": "#/$defs/style"
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "visible": {
+          "type": "boolean"
+        },
+        "minzoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "maxzoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "slot": {
+          "enum": [
+            "below-labels",
+            "above-labels"
+          ]
+        },
+        "group": {
+          "type": "string"
+        },
+        "popup": {
+          "$ref": "#/$defs/popup"
+        },
+        "legend": {
+          "$ref": "#/$defs/legend"
+        }
       },
       "allOf": [
         {
@@ -100,216 +218,425 @@
               "source": {
                 "properties": {
                   "type": {
-                    "enum": ["wms", "wmts", "maplibre-style", "cog"]
+                    "enum": [
+                      "wms",
+                      "wmts",
+                      "maplibre-style",
+                      "cog"
+                    ]
                   }
                 },
-                "required": ["type"]
+                "required": [
+                  "type"
+                ]
               }
             },
-            "required": ["source"]
+            "required": [
+              "source"
+            ]
           },
-          "then": { "not": { "required": ["style"] } }
+          "then": {
+            "not": {
+              "required": [
+                "style"
+              ]
+            }
+          }
         },
         {
           "if": {
             "properties": {
               "source": {
                 "properties": {
-                  "type": { "const": "xyz" },
-                  "format": { "enum": ["png", "jpeg", "webp"] }
+                  "type": {
+                    "const": "xyz"
+                  },
+                  "format": {
+                    "enum": [
+                      "png",
+                      "jpeg",
+                      "webp"
+                    ]
+                  }
                 },
-                "required": ["type"]
+                "required": [
+                  "type"
+                ]
               }
             },
-            "required": ["source"]
+            "required": [
+              "source"
+            ]
           },
-          "then": { "not": { "required": ["style"] } }
+          "then": {
+            "not": {
+              "required": [
+                "style"
+              ]
+            }
+          }
         },
         {
           "if": {
             "properties": {
               "source": {
                 "properties": {
-                  "type": { "enum": ["pmtiles", "tilejson"] },
-                  "data_type": { "const": "raster" }
+                  "type": {
+                    "enum": [
+                      "pmtiles",
+                      "tilejson"
+                    ]
+                  },
+                  "data_type": {
+                    "const": "raster"
+                  }
                 },
-                "required": ["type", "data_type"]
+                "required": [
+                  "type",
+                  "data_type"
+                ]
               }
             },
-            "required": ["source"]
+            "required": [
+              "source"
+            ]
           },
-          "then": { "not": { "required": ["style"] } }
+          "then": {
+            "not": {
+              "required": [
+                "style"
+              ]
+            }
+          }
         }
       ]
     },
     "source": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "properties": {
         "type": {
           "enum": [
-            "pmtiles", "tilejson", "xyz", "cog", "geojson",
-            "geoparquet", "flatgeobuf", "wms", "wmts", "maplibre-style"
+            "pmtiles",
+            "tilejson",
+            "xyz",
+            "cog",
+            "geojson",
+            "geoparquet",
+            "flatgeobuf",
+            "wms",
+            "wmts",
+            "maplibre-style"
           ]
         },
-        "href": { "type": "string" }
+        "href": {
+          "type": "string"
+        }
       },
       "allOf": [
         {
           "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "geojson" } }
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "geojson"
+              }
+            }
           },
           "then": {
             "anyOf": [
-              { "required": ["href"] },
-              { "required": ["data"] }
+              {
+                "required": [
+                  "href"
+                ]
+              },
+              {
+                "required": [
+                  "data"
+                ]
+              }
             ],
-            "properties": { "data": { "type": "object" } }
-          },
-          "else": { "required": ["href"] }
-        },
-        {
-          "if": {
-            "required": ["type"],
-            "properties": { "type": { "enum": ["pmtiles", "tilejson"] } }
-          },
-          "then": {
             "properties": {
-              "data_type": { "enum": ["vector", "raster"] }
+              "data": {
+                "type": "object"
+              }
             }
+          },
+          "else": {
+            "required": [
+              "href"
+            ]
           }
         },
         {
           "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "pmtiles" } }
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "pmtiles",
+                  "tilejson"
+                ]
+              }
+            }
           },
           "then": {
             "properties": {
-              "source_layers": {
-                "type": "array",
-                "items": { "type": "string" }
+              "data_type": {
+                "enum": [
+                  "vector",
+                  "raster"
+                ]
               }
             }
           }
         },
         {
           "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "xyz" } }
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "pmtiles"
+              }
+            }
           },
           "then": {
             "properties": {
-              "format": { "enum": ["png", "jpeg", "webp", "mvt"] },
-              "min_tile_zoom": { "type": "number", "minimum": 0, "maximum": 24 },
-              "max_tile_zoom": { "type": "number", "minimum": 0, "maximum": 24 },
+              "source_layers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "xyz"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "format": {
+                "enum": [
+                  "png",
+                  "jpeg",
+                  "webp",
+                  "mvt"
+                ]
+              },
+              "min_tile_zoom": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24
+              },
+              "max_tile_zoom": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24
+              },
               "bounds": {
                 "type": "array",
                 "minItems": 4,
                 "maxItems": 4,
-                "items": { "type": "number" }
+                "items": {
+                  "type": "number"
+                }
               },
-              "scheme": { "enum": ["xyz", "tms"] },
-              "servers": { "type": "array", "items": { "type": "string" } }
+              "scheme": {
+                "enum": [
+                  "xyz",
+                  "tms"
+                ]
+              },
+              "servers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             }
           }
         },
         {
           "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "cog" } }
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "wms"
+              }
+            }
           },
           "then": {
-            "patternProperties": { "": true }
-          }
-        },
-        {
-          "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "wms" } }
-          },
-          "then": {
-            "required": ["layers"],
+            "required": [
+              "layers"
+            ],
             "properties": {
               "layers": {
                 "type": "array",
                 "minItems": 1,
-                "items": { "type": "string" }
+                "items": {
+                  "type": "string"
+                }
               },
-              "styles": { "type": "array", "items": { "type": "string" } },
-              "format": { "type": "string" },
-              "transparent": { "type": "boolean" },
-              "dimensions": { "type": "object" }
+              "styles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "format": {
+                "type": "string"
+              },
+              "transparent": {
+                "type": "boolean"
+              },
+              "dimensions": {
+                "type": "object"
+              }
             }
           }
         },
         {
           "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "wmts" } }
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "wmts"
+              }
+            }
           },
           "then": {
-            "required": ["layer"],
+            "required": [
+              "layer"
+            ],
             "properties": {
-              "layer": { "type": "string" },
-              "style": { "type": "string" },
-              "tile_matrix_set": { "type": "string" },
-              "dimensions": { "type": "object" }
+              "layer": {
+                "type": "string"
+              },
+              "style": {
+                "type": "string"
+              },
+              "tile_matrix_set": {
+                "type": "string"
+              },
+              "dimensions": {
+                "type": "object"
+              }
             }
           }
         }
-      ],
-      "unevaluatedProperties": false
+      ]
     },
     "provenance": {
       "type": "object",
-      "required": ["href"],
+      "required": [
+        "href"
+      ],
       "properties": {
-        "href": { "type": "string" },
-        "type": { "type": "string" },
-        "asset": { "type": "string" }
+        "href": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "asset": {
+          "type": "string"
+        }
       }
     },
     "style": {
       "type": "object",
-      "oneOf": [
-        { "required": ["href"] },
-        { "required": ["layers"] }
+      "anyOf": [
+        {
+          "required": [
+            "href"
+          ]
+        },
+        {
+          "required": [
+            "layers"
+          ]
+        }
       ],
       "properties": {
-        "href": { "type": "string" },
+        "href": {
+          "type": "string"
+        },
         "layers": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "object" }
+          "items": {
+            "type": "object"
+          }
         }
-      },
-      "not": { "required": ["href", "layers"] }
+      }
     },
     "group": {
       "type": "object",
-      "required": ["id"],
+      "required": [
+        "id"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "title": { "type": "string" },
-        "visibility_mode": { "enum": ["independent", "exclusive"] }
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "visibility_mode": {
+          "enum": [
+            "independent",
+            "exclusive"
+          ]
+        }
       }
     },
     "legend": {
       "type": "object",
-      "required": ["entries"],
+      "required": [
+        "entries"
+      ],
       "properties": {
-        "title": { "type": "string" },
+        "title": {
+          "type": "string"
+        },
         "entries": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["label", "symbol"],
+            "required": [
+              "label",
+              "symbol"
+            ],
             "properties": {
-              "label": { "type": "string" },
-              "symbol": { "$ref": "#/$defs/symbol" }
+              "label": {
+                "type": "string"
+              },
+              "symbol": {
+                "$ref": "#/$defs/symbol"
+              }
             }
           }
         }
@@ -317,69 +644,139 @@
     },
     "symbol": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "properties": {
-        "type": { "enum": ["fill", "line", "circle", "gradient", "image"] }
+        "type": {
+          "enum": [
+            "fill",
+            "line",
+            "circle",
+            "gradient",
+            "image"
+          ]
+        }
       },
       "allOf": [
         {
           "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "fill" } }
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "fill"
+              }
+            }
           },
           "then": {
-            "required": ["color"],
+            "required": [
+              "color"
+            ],
             "properties": {
-              "color": { "type": "string" },
-              "outline": { "type": "string" }
+              "color": {
+                "type": "string"
+              },
+              "outline": {
+                "type": "string"
+              }
             }
           }
         },
         {
           "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "line" } }
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "line"
+              }
+            }
           },
           "then": {
-            "required": ["color"],
+            "required": [
+              "color"
+            ],
             "properties": {
-              "color": { "type": "string" },
-              "width": { "type": "number" },
-              "dash": { "type": "array", "items": { "type": "number" } }
+              "color": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number"
+              },
+              "dash": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
             }
           }
         },
         {
           "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "circle" } }
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "circle"
+              }
+            }
           },
           "then": {
-            "required": ["color"],
+            "required": [
+              "color"
+            ],
             "properties": {
-              "color": { "type": "string" },
-              "radius": { "type": "number" },
-              "outline": { "type": "string" }
+              "color": {
+                "type": "string"
+              },
+              "radius": {
+                "type": "number"
+              },
+              "outline": {
+                "type": "string"
+              }
             }
           }
         },
         {
           "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "gradient" } }
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "gradient"
+              }
+            }
           },
           "then": {
-            "required": ["stops"],
+            "required": [
+              "stops"
+            ],
             "properties": {
               "stops": {
                 "type": "array",
                 "minItems": 2,
                 "items": {
                   "type": "object",
-                  "required": ["color"],
+                  "required": [
+                    "color"
+                  ],
                   "properties": {
-                    "color": { "type": "string" },
-                    "value": { "type": ["number", "string"] }
+                    "color": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": [
+                        "number",
+                        "string"
+                      ]
+                    }
                   }
                 }
               }
@@ -388,36 +785,68 @@
         },
         {
           "if": {
-            "required": ["type"],
-            "properties": { "type": { "const": "image" } }
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "image"
+              }
+            }
           },
           "then": {
-            "required": ["href"],
-            "properties": { "href": { "type": "string" } }
+            "required": [
+              "href"
+            ],
+            "properties": {
+              "href": {
+                "type": "string"
+              }
+            }
           }
         }
       ]
     },
     "popup": {
       "type": "object",
-      "required": ["attributes"],
+      "required": [
+        "attributes"
+      ],
       "properties": {
         "attributes": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "trigger": { "enum": ["click", "hover"] }
+        "trigger": {
+          "enum": [
+            "click",
+            "hover"
+          ]
+        }
       }
     },
     "link": {
       "type": "object",
-      "required": ["href", "rel"],
+      "required": [
+        "href",
+        "rel"
+      ],
       "properties": {
-        "href": { "type": "string" },
-        "rel": { "type": "string" },
-        "type": { "type": "string" },
-        "title": { "type": "string" }
+        "href": {
+          "type": "string"
+        },
+        "rel": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
       }
     }
   }
