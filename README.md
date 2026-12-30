@@ -1008,10 +1008,17 @@ they raised that are not yet decided.
 
 ## Examples
 
-- [examples/simple.map.json](examples/simple.map.json) — one PMTiles
-  layer with an inline style over a basemap style.
+The [examples/](examples/) directory is the canonical corpus of example
+map documents — real public data, schema-validated in CI, and synced
+into the client demos. See [examples/README.md](examples/README.md) for
+the full list. Highlights:
+
+- [examples/simple.map.json](examples/simple.map.json) — the minimal
+  teaching example: one PMTiles layer with an inline style over a
+  basemap style.
 - [examples/remix.map.json](examples/remix.map.json) — a fork of a map
-  with provenance links, groups, legend, COG + GeoParquet layers.
+  with provenance links, groups, legend, COG + GeoParquet layers
+  (illustrative placeholder URLs; pairs with the STAC example).
 - [examples/maps-catalog](examples/maps-catalog) — a STAC Collection +
   Item publishing a map.
 - [examples/default-portrayal.style.json](examples/default-portrayal.style.json)

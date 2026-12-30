@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- `examples/` is now the canonical example corpus: the real-data maps
+  the client demos shipped (store locators, US counties, Sentinel-2 COG,
+  Italy orthophotos from cng-map-remix; PMTiles, COG rescale, OGC API
+  Tiles, FlatGeobuf+GeoParquet, WMS+WMTS, source-alternates from
+  cng-map-openlayers) live here as `examples/*.map.json`, with an
+  `examples/README.md` index. Demos sync from this directory.
+- `examples/simple.map.json` no longer points at a placeholder
+  (`data.example.com`) PMTiles URL that every honest client skipped: it
+  now draws real All The Places cafes (CC0) from the Portolan mirror,
+  filtered with an inline style, over a real basemap. Every URL in every
+  example resolves, except the documented deliberate 404 in
+  `source-alternates.map.json` and the illustrative placeholder URLs in
+  `remix.map.json`.
+- `scripts/validate-examples.py` validates every example against the
+  JSON Schema; a GitHub Actions workflow runs it on every push and PR.
+
 - `source.alternates`: promoted from Known gaps into the core Source
   Object — other deliveries of the same data, ordered by preference
   (driven by three independent clients needing the tile-service
