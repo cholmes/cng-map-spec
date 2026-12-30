@@ -14,6 +14,23 @@ Web Map Context / OWS Context tried to be, rebuilt on the cloud-native
 stack (COG, PMTiles, GeoParquet, FlatGeobuf, TileJSON, MapLibre styles)
 and designed to live *beside* a STAC catalog, not inside one.
 
+The gap is still open at OGC today (verified 2026-12-30 against the
+opengeospatial org and docs.ogc.org): no successor to WMC/OWS Context
+exists anywhere in the OGC API family. OGC API — Maps (20-058) renders
+images on request; OGC API — Styles manages one style resource at a
+time; neither stores a composed map, and the 2016–17 attempts to carry
+OWS Context forward (the Common Object Container SWG proposal, the
+GeoPackage `ows_context` extension) died — the GeoPackage thread
+explicitly for the lack of a style encoding. Two adjacent efforts are
+worth naming so readers don't think they were missed: **SymCore 2.0 /
+CartoSym** is OGC's active per-layer styling model (real implementations
+in 2026, including a MapLibre bridge) but has no layer list or map
+container; **MapML** (W3C community group, very much alive) is the
+closest living "composed map as artifact," but it is HTML markup,
+page-embedded rather than catalogable and forkable, and not an OGC
+standard. Full citations:
+[research/ogc-modern.md](research/ogc-modern.md).
+
 Primary scenario: a Portolan Browser with a "maps" tree next to the data
 catalog — a map creator where people compose layers from catalog
 collections, edit styles, change basemaps, save the result as a document,
