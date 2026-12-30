@@ -216,6 +216,28 @@ same data. Style-layer `minzoom`/`maxzoom`/`visibility` apply in addition
 to the Layer Object's fields. If no `style` is given for a data source,
 clients use a default portrayal.
 
+#### Layer Style profile
+
+A **layer style** is the recommended form for a stylesheet referenced by
+`style.href`: a valid MapLibre style document that is *pure portrayal*,
+publishable next to a dataset (e.g. as a STAC asset with role `style`)
+and bindable to any source holding that data. A conforming layer style:
+
+- contains only `version`, `name`, `metadata`, `layers`, and optionally
+  `sprite`, `glyphs`, `font-faces` — no `sources`, `center`, `zoom`,
+  `bearing`, `pitch`, `projection`, `terrain`, `sky`, `light`;
+- omits `source` on every style layer (the binding source is supplied by
+  whatever applies the style);
+- keeps `source-layer` where the data has named layers, per the binding
+  rules.
+
+Because it is a subset — not a dialect — of the MapLibre style spec,
+existing editors and validators work on it unchanged. Readers of this
+spec MUST accept full style documents too, applying the four-key rule
+above; the profile just lets publishers promise there is nothing to
+ignore. The inline `style.layers` form is this profile minus the
+envelope.
+
 **Merge rules** (how multiple layers' styles become one rendered map):
 
 1. **Ids**: clients MUST namespace each applied style layer's `id` to a
