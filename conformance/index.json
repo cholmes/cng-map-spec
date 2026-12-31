@@ -96,6 +96,14 @@
       ]
     },
     {
+      "case": "binding-no-source-layer-kept",
+      "title": "A style layer naming no source-layer survives a source_layers restriction, and the unbound ones are counted",
+      "spec": [
+        "Binding rules",
+        "Layer status"
+      ]
+    },
+    {
       "case": "default-portrayal",
       "title": "A style-less feature source is drawn as the normative default portrayal",
       "spec": [

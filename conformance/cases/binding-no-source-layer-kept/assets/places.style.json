@@ -1,0 +1,38 @@
+{
+  "version": 8,
+  "name": "places",
+  "metadata": {
+    "cng:profile": "layer-style"
+  },
+  "layers": [
+    {
+      "id": "shops",
+      "type": "circle",
+      "source": "data",
+      "source-layer": "shops",
+      "paint": {
+        "circle-color": "#4a6f8a",
+        "circle-radius": 4
+      }
+    },
+    {
+      "id": "roasters",
+      "type": "circle",
+      "source": "data",
+      "source-layer": "roasters",
+      "paint": {
+        "circle-color": "#8a4a6f",
+        "circle-radius": 3
+      }
+    },
+    {
+      "id": "unlayered",
+      "type": "circle",
+      "source": "data",
+      "paint": {
+        "circle-color": "#2c4557",
+        "circle-radius": 2
+      }
+    }
+  ]
+}
