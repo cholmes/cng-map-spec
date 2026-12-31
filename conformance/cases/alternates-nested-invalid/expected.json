@@ -1,0 +1,32 @@
+{
+  "case": "alternates-nested-invalid",
+  "title": "An alternate carrying alternates of its own is invalid and is never walked",
+  "spec": [
+    "Alternate deliveries"
+  ],
+  "document": "document.map.json",
+  "notes": "Entries MUST NOT carry alternates of their own. The hard assertion for every client is that the nested entry is never the chosen delivery; saying the document is invalid is the validating client's part.",
+  "expect": {
+    "sources": [
+      {
+        "check": "source_url_not_contains",
+        "layer": "tiles",
+        "value": "/nested/"
+      }
+    ],
+    "map_status_absent": [
+      {
+        "status": "failed"
+      }
+    ],
+    "map_status": [
+      {
+        "status": "approximated",
+        "reason_contains": [
+          "alternates"
+        ],
+        "applies": "validating-clients"
+      }
+    ]
+  }
+}

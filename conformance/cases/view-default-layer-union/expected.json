@@ -1,0 +1,32 @@
+{
+  "case": "view-default-layer-union",
+  "title": "With no view and no extent.bbox, the union of layer bboxes is fitted",
+  "spec": [
+    "View Object"
+  ],
+  "document": "document.map.json",
+  "notes": "A client that fits only the first layer's bbox lands at -9,1 and fails.",
+  "expect": {
+    "layers": {
+      "west": {
+        "status": "loaded"
+      },
+      "east": {
+        "status": "loaded"
+      }
+    },
+    "view": {
+      "center_near": [
+        0.0,
+        1.0,
+        0.25
+      ],
+      "bbox_within": [
+        -40.0,
+        -30.0,
+        40.0,
+        32.0
+      ]
+    }
+  }
+}

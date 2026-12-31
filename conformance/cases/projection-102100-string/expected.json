@@ -1,0 +1,33 @@
+{
+  "case": "projection-102100-string",
+  "title": "The string 102100 is read as EPSG:3857",
+  "spec": [
+    "Projection Object"
+  ],
+  "document": "document.map.json",
+  "notes": "102100 is Esri's code for Web Mercator and appears throughout ArcGIS Web Map JSON. Passed through unaliased it produces a projection complaint about plain Web Mercator, and a document no other client resolves.",
+  "expect": {
+    "layers": {
+      "features": {
+        "status": "loaded"
+      }
+    },
+    "map_status_absent": [
+      {
+        "status": "failed"
+      },
+      {
+        "status": "approximated",
+        "reason_contains": [
+          "projection"
+        ]
+      },
+      {
+        "status": "approximated",
+        "reason_contains": [
+          "102100"
+        ]
+      }
+    ]
+  }
+}

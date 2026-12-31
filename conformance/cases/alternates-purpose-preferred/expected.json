@@ -1,0 +1,28 @@
+{
+  "case": "alternates-purpose-preferred",
+  "title": "A degrading purpose never beats a canonical delivery the client reads natively",
+  "spec": [
+    "Alternate deliveries"
+  ],
+  "document": "document.map.json",
+  "notes": "The lower-fidelity entry is forty times smaller and comes first, so a client scoring on size or source type alone takes it and shows the reader less data than the author published. Taking either non-degrading delivery is conforming and reports loaded; taking the lower-fidelity one is not.",
+  "expect": {
+    "layers": {
+      "tiles": {
+        "status": "loaded"
+      }
+    },
+    "sources": [
+      {
+        "check": "source_url_not_contains",
+        "layer": "tiles",
+        "value": "/coarse/"
+      }
+    ],
+    "map_status_absent": [
+      {
+        "status": "failed"
+      }
+    ]
+  }
+}

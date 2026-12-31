@@ -1,0 +1,32 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "a rendered alternate",
+  "view": {
+    "center": [
+      0,
+      0
+    ],
+    "zoom": 4
+  },
+  "layers": [
+    {
+      "id": "imagery",
+      "source": {
+        "type": "wms",
+        "href": "https://example.com/wms",
+        "layers": [
+          "surface_temp"
+        ],
+        "alternates": [
+          {
+            "type": "xyz",
+            "href": "https://example.com/rendered/{z}/{x}/{y}.png",
+            "format": "png",
+            "purpose": "rendered"
+          }
+        ]
+      }
+    }
+  ]
+}

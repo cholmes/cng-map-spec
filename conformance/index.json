@@ -1,0 +1,218 @@
+{
+  "suite": "cng-map-spec behavioral conformance",
+  "map_version": "0.1.0",
+  "cases": [
+    {
+      "case": "view-bbox-only",
+      "title": "A view with bbox alone opens on that box",
+      "spec": [
+        "View Object"
+      ]
+    },
+    {
+      "case": "view-bbox-wins",
+      "title": "bbox wins when view also carries center and zoom",
+      "spec": [
+        "View Object"
+      ]
+    },
+    {
+      "case": "view-bbox-bearing-pitch",
+      "title": "bearing and pitch apply to the bbox form of a view",
+      "spec": [
+        "View Object"
+      ]
+    },
+    {
+      "case": "view-default-extent-bbox",
+      "title": "With no view, extent.bbox is fitted before any layer bbox",
+      "spec": [
+        "View Object",
+        "Extent Object"
+      ]
+    },
+    {
+      "case": "view-default-layer-union",
+      "title": "With no view and no extent.bbox, the union of layer bboxes is fitted",
+      "spec": [
+        "View Object"
+      ]
+    },
+    {
+      "case": "view-default-world",
+      "title": "With no view, no extent and no declared layer bbox, the world is shown",
+      "spec": [
+        "View Object"
+      ]
+    },
+    {
+      "case": "extent-zoom-range",
+      "title": "extent.zoom_range bounds the reachable zooms, both ends inclusive",
+      "spec": [
+        "Extent Object",
+        "Zoom and scale conventions"
+      ]
+    },
+    {
+      "case": "extent-zoom-legacy-alias",
+      "title": "The 0.1.0 extent.minzoom/maxzoom spelling MAY be read as a legacy alias",
+      "spec": [
+        "Extent Object"
+      ]
+    },
+    {
+      "case": "extent-zoom-range-beats-alias",
+      "title": "zoom_range wins and the legacy alias is ignored when both are present",
+      "spec": [
+        "Extent Object"
+      ]
+    },
+    {
+      "case": "style-patch-preserves",
+      "title": "An inline override merges into the referenced layer property by property",
+      "spec": [
+        "Style Object"
+      ]
+    },
+    {
+      "case": "style-patch-null-deletes",
+      "title": "An explicit null member deletes the member it names",
+      "spec": [
+        "Style Object"
+      ]
+    },
+    {
+      "case": "style-patch-unknown-id-ignored",
+      "title": "An override naming an id the referenced style lacks is ignored, not appended",
+      "spec": [
+        "Style Object"
+      ]
+    },
+    {
+      "case": "style-inline-only",
+      "title": "With no href, every inline style layer is kept",
+      "spec": [
+        "Style Object"
+      ]
+    },
+    {
+      "case": "default-portrayal",
+      "title": "A style-less feature source is drawn as the normative default portrayal",
+      "spec": [
+        "Default portrayal"
+      ]
+    },
+    {
+      "case": "default-portrayal-tiled-skipped",
+      "title": "A tiled vector source with no style and no source_layers is skipped with the reason",
+      "spec": [
+        "Default portrayal",
+        "Layer status"
+      ]
+    },
+    {
+      "case": "label-boundary",
+      "title": "An overlay is inserted immediately before cng:label-boundary",
+      "spec": [
+        "Degraded placement",
+        "Rendering a map document"
+      ]
+    },
+    {
+      "case": "projection-102100-string",
+      "title": "The string 102100 is read as EPSG:3857",
+      "spec": [
+        "Projection Object"
+      ]
+    },
+    {
+      "case": "projection-102100-object",
+      "title": "The object form carrying code 102100 is read as EPSG:3857",
+      "spec": [
+        "Projection Object"
+      ]
+    },
+    {
+      "case": "projection-object-form",
+      "title": "The object form of projection must not make the document unreadable",
+      "spec": [
+        "Projection Object"
+      ]
+    },
+    {
+      "case": "source-unknown-type",
+      "title": "An unsupported source type is skipped by name and does not fail the map",
+      "spec": [
+        "General rules",
+        "Layer status"
+      ]
+    },
+    {
+      "case": "source-local",
+      "title": "A local source is skipped with the file name as the reason",
+      "spec": [
+        "local",
+        "Layer status"
+      ]
+    },
+    {
+      "case": "source-data-type-mismatch",
+      "title": "The archive's own header beats a wrong data_type declaration, with a warning",
+      "spec": [
+        "data_type"
+      ]
+    },
+    {
+      "case": "alternates-purpose-preferred",
+      "title": "A degrading purpose never beats a canonical delivery the client reads natively",
+      "spec": [
+        "Alternate deliveries"
+      ]
+    },
+    {
+      "case": "alternates-degraded-named",
+      "title": "Taking a degrading delivery reports approximated naming the purpose",
+      "spec": [
+        "Alternate deliveries",
+        "Layer status"
+      ]
+    },
+    {
+      "case": "alternates-nested-invalid",
+      "title": "An alternate carrying alternates of its own is invalid and is never walked",
+      "spec": [
+        "Alternate deliveries"
+      ]
+    },
+    {
+      "case": "group-exclusive",
+      "title": "An exclusive group gives the slot to the last visible member in layers order",
+      "spec": [
+        "Group Object",
+        "Layer status"
+      ]
+    },
+    {
+      "case": "visible-false",
+      "title": "visible false reports hidden, not skipped",
+      "spec": [
+        "Layer Object",
+        "Layer status"
+      ]
+    },
+    {
+      "case": "relative-tile-template",
+      "title": "Absolutizing a relative tile template keeps its braces intact",
+      "spec": [
+        "General rules"
+      ]
+    },
+    {
+      "case": "maplibre-style-overlay",
+      "title": "A maplibre-style overlay loses its background layer and gains namespaced ids",
+      "spec": [
+        "maplibre-style as an overlay"
+      ]
+    }
+  ]
+}

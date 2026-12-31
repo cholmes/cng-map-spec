@@ -1,0 +1,35 @@
+{
+  "case": "label-boundary",
+  "title": "An overlay is inserted immediately before cng:label-boundary",
+  "spec": [
+    "Degraded placement",
+    "Rendering a map document"
+  ],
+  "document": "document.map.json",
+  "notes": "road-shields is a symbol layer WITH a text-field and sits before the declared boundary, so a client that prefers the text-field heuristic inserts one slot too early and fails here. The boundary MUST be found by its id and never by index.",
+  "expect": {
+    "layers": {
+      "overlay": [
+        {
+          "status": "loaded",
+          "applies": "interleaving-clients"
+        },
+        {
+          "status": "approximated",
+          "reason_contains": [
+            "slot"
+          ],
+          "applies": "non-interleaving-clients"
+        }
+      ]
+    },
+    "style": [
+      {
+        "check": "style_layer_immediately_before",
+        "layer": "overlay",
+        "before": "cng:label-boundary",
+        "applies": "whole-style-clients,interleaving-clients"
+      }
+    ]
+  }
+}

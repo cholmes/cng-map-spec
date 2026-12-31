@@ -1,0 +1,22 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "nothing to default to",
+  "view": {
+    "center": [
+      0,
+      0
+    ],
+    "zoom": 4
+  },
+  "layers": [
+    {
+      "id": "tiles",
+      "source": {
+        "type": "pmtiles",
+        "href": "https://example.com/data/tiles.pmtiles",
+        "data_type": "vector"
+      }
+    }
+  ]
+}

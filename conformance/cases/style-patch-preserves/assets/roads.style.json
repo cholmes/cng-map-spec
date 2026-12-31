@@ -1,0 +1,35 @@
+{
+  "version": 8,
+  "name": "roads",
+  "metadata": {
+    "cng:profile": "layer-style"
+  },
+  "layers": [
+    {
+      "id": "roads",
+      "type": "line",
+      "source": "data",
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#999999",
+        "line-width": 2,
+        "line-dasharray": [
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "id": "roads-casing",
+      "type": "line",
+      "source": "data",
+      "paint": {
+        "line-color": "#333333",
+        "line-width": 4
+      }
+    }
+  ]
+}

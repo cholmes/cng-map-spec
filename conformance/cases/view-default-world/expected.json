@@ -1,0 +1,27 @@
+{
+  "case": "view-default-world",
+  "title": "With no view, no extent and no declared layer bbox, the world is shown",
+  "spec": [
+    "View Object"
+  ],
+  "document": "document.map.json",
+  "notes": "Inline data is not a declared bbox: the fallback chain reads bbox fields, and this document has none. The spec fixes no exact world camera, so the tolerances here only say 'roughly the whole world'.",
+  "expect": {
+    "layers": {
+      "features": {
+        "status": "loaded"
+      }
+    },
+    "view": {
+      "center_near": [
+        0.0,
+        10.0,
+        25.0
+      ],
+      "zoom_near": [
+        0.5,
+        2.0
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "case": "relative-tile-template",
+  "title": "Absolutizing a relative tile template keeps its braces intact",
+  "spec": [
+    "General rules"
+  ],
+  "document": "document.map.json",
+  "notes": "A URL parser percent-encodes the braces and the template stops being a template. No tile is fetched here: this is a resolution case, not a load case.",
+  "expect": {
+    "sources": [
+      {
+        "check": "source_url_contains",
+        "layer": "tiles",
+        "value": "https://example.com/maps/tiles/{z}/{x}/{y}.png"
+      },
+      {
+        "check": "source_url_not_contains",
+        "layer": "tiles",
+        "value": "%7B"
+      },
+      {
+        "check": "source_url_not_contains",
+        "layer": "tiles",
+        "value": "%7D"
+      }
+    ],
+    "map_status_absent": [
+      {
+        "status": "failed"
+      }
+    ]
+  }
+}

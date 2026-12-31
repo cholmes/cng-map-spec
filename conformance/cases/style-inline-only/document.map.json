@@ -1,0 +1,111 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "inline layers only",
+  "view": {
+    "center": [
+      0,
+      0
+    ],
+    "zoom": 4
+  },
+  "layers": [
+    {
+      "id": "roads",
+      "source": {
+        "type": "geojson",
+        "data": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "kind": "area"
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "kind": "path"
+              },
+              "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "kind": "spot"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  0.5,
+                  0.5
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "style": {
+        "layers": [
+          {
+            "id": "roads-fill",
+            "type": "fill",
+            "source": "data",
+            "paint": {
+              "fill-color": "#abcdef"
+            }
+          },
+          {
+            "id": "roads-line",
+            "type": "line",
+            "source": "data",
+            "paint": {
+              "line-color": "#123456",
+              "line-width": 3
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

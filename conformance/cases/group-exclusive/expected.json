@@ -1,0 +1,23 @@
+{
+  "case": "group-exclusive",
+  "title": "An exclusive group gives the slot to the last visible member in layers order",
+  "spec": [
+    "Group Object",
+    "Layer status"
+  ],
+  "document": "document.map.json",
+  "notes": "Two things at once: the tie-break (last in layers order wins, which is the top-most layer and the first switcher row) and the status term \u2014 the loser is hidden-by-group, not hidden, and its reason names the winner.",
+  "expect": {
+    "layers": {
+      "baseline": {
+        "status": "hidden-by-group",
+        "reason_contains": [
+          "projected"
+        ]
+      },
+      "projected": {
+        "status": "loaded"
+      }
+    }
+  }
+}

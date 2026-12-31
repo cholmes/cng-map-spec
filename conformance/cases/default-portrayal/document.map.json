@@ -1,0 +1,91 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "default portrayal",
+  "view": {
+    "center": [
+      0.5,
+      0.5
+    ],
+    "zoom": 8
+  },
+  "layers": [
+    {
+      "id": "features",
+      "title": "Features",
+      "source": {
+        "type": "geojson",
+        "data": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "kind": "area"
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "kind": "path"
+              },
+              "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    1,
+                    1
+                  ]
+                ]
+              }
+            },
+            {
+              "type": "Feature",
+              "properties": {
+                "kind": "spot"
+              },
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  0.5,
+                  0.5
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

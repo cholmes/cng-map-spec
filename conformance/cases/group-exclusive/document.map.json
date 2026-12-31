@@ -1,0 +1,115 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "an exclusive group",
+  "view": {
+    "center": [
+      0,
+      0
+    ],
+    "zoom": 4
+  },
+  "groups": [
+    {
+      "id": "scenario",
+      "title": "Scenario",
+      "visibility_mode": "exclusive"
+    }
+  ],
+  "layers": [
+    {
+      "id": "baseline",
+      "title": "baseline",
+      "source": {
+        "type": "geojson",
+        "data": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "name": "a"
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "group": "scenario",
+      "visible": true
+    },
+    {
+      "id": "projected",
+      "title": "projected",
+      "source": {
+        "type": "geojson",
+        "data": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "name": "a"
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "group": "scenario",
+      "visible": true
+    }
+  ]
+}

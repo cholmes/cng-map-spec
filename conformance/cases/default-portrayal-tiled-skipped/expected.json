@@ -1,0 +1,25 @@
+{
+  "case": "default-portrayal-tiled-skipped",
+  "title": "A tiled vector source with no style and no source_layers is skipped with the reason",
+  "spec": [
+    "Default portrayal",
+    "Layer status"
+  ],
+  "document": "document.map.json",
+  "notes": "The document never names the layers inside the archive, so a client cannot key even a geometry-based default on it. Nothing is fetched: the decision is a pure function of the document. The reason's wording is not fixed by the spec, so only the word 'style' is pinned.",
+  "expect": {
+    "layers": {
+      "tiles": {
+        "status": "skipped",
+        "reason_contains": [
+          "style"
+        ]
+      }
+    },
+    "map_status_absent": [
+      {
+        "status": "failed"
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "case": "view-default-extent-bbox",
+  "title": "With no view, extent.bbox is fitted before any layer bbox",
+  "spec": [
+    "View Object",
+    "Extent Object"
+  ],
+  "document": "document.map.json",
+  "notes": "The layer bbox sits in another hemisphere, so the precedence shows in the centre alone.",
+  "expect": {
+    "layers": {
+      "features": {
+        "status": "loaded"
+      }
+    },
+    "view": {
+      "center_near": [
+        5.0,
+        45.0,
+        0.25
+      ]
+    }
+  }
+}

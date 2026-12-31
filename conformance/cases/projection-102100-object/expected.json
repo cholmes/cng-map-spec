@@ -1,0 +1,33 @@
+{
+  "case": "projection-102100-object",
+  "title": "The object form carrying code 102100 is read as EPSG:3857",
+  "spec": [
+    "Projection Object"
+  ],
+  "document": "document.map.json",
+  "notes": "The alias is a property of the code, not of which spelling of the field carries it.",
+  "expect": {
+    "layers": {
+      "features": {
+        "status": "loaded"
+      }
+    },
+    "map_status_absent": [
+      {
+        "status": "failed"
+      },
+      {
+        "status": "approximated",
+        "reason_contains": [
+          "projection"
+        ]
+      },
+      {
+        "status": "approximated",
+        "reason_contains": [
+          "102100"
+        ]
+      }
+    ]
+  }
+}

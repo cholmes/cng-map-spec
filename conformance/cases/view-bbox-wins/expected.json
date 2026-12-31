@@ -1,0 +1,23 @@
+{
+  "case": "view-bbox-wins",
+  "title": "bbox wins when view also carries center and zoom",
+  "spec": [
+    "View Object"
+  ],
+  "document": "document.map.json",
+  "notes": "The decoy center/zoom is a continent away, so a client that lets center+zoom win lands near -120,35 and fails on the centre alone \u2014 no viewport needed.",
+  "expect": {
+    "layers": {
+      "features": {
+        "status": "loaded"
+      }
+    },
+    "view": {
+      "center_near": [
+        5.0,
+        45.0,
+        0.25
+      ]
+    }
+  }
+}

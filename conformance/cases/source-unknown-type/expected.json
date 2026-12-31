@@ -1,0 +1,28 @@
+{
+  "case": "source-unknown-type",
+  "title": "An unsupported source type is skipped by name and does not fail the map",
+  "spec": [
+    "General rules",
+    "Layer status"
+  ],
+  "document": "document.map.json",
+  "notes": "Three failure modes this rules out: throwing on the document, dropping the layer silently, and reporting a status that does not name the type. The sibling layer must still load. A validator MAY additionally report the document invalid at map level, but a client MUST NOT refuse to open it.",
+  "expect": {
+    "layers": {
+      "zarr-layer": {
+        "status": "skipped",
+        "reason_contains": [
+          "zarr"
+        ]
+      },
+      "good": {
+        "status": "loaded"
+      }
+    },
+    "map_status_absent": [
+      {
+        "status": "failed"
+      }
+    ]
+  }
+}

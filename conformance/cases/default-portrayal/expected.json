@@ -1,0 +1,93 @@
+{
+  "case": "default-portrayal",
+  "title": "A style-less feature source is drawn as the normative default portrayal",
+  "spec": [
+    "Default portrayal"
+  ],
+  "document": "document.map.json",
+  "notes": "Every value here is read out of examples/default-portrayal.style.json, which the spec names as THE default portrayal. The four tokens are that document's layer ids; a client that generates ids of its own declares an alias map in its runner rather than changing the fixture.",
+  "expect": {
+    "layers": {
+      "features": {
+        "status": "loaded"
+      }
+    },
+    "style": [
+      {
+        "check": "style_layer_value",
+        "layer": "features",
+        "style_layer": "default-fill",
+        "pointer": "/paint/fill-color",
+        "equals": "#4a6f8a"
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "features",
+        "style_layer": "default-fill",
+        "pointer": "/paint/fill-opacity",
+        "equals": 0.35
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "features",
+        "style_layer": "default-fill-outline",
+        "pointer": "/paint/line-color",
+        "equals": "#2c4557"
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "features",
+        "style_layer": "default-fill-outline",
+        "pointer": "/paint/line-width",
+        "equals": 1
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "features",
+        "style_layer": "default-line",
+        "pointer": "/paint/line-color",
+        "equals": "#2c4557"
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "features",
+        "style_layer": "default-line",
+        "pointer": "/paint/line-width",
+        "equals": 1.5
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "features",
+        "style_layer": "default-circle",
+        "pointer": "/paint/circle-color",
+        "equals": "#4a6f8a"
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "features",
+        "style_layer": "default-circle",
+        "pointer": "/paint/circle-radius",
+        "equals": 4
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "features",
+        "style_layer": "default-circle",
+        "pointer": "/paint/circle-stroke-color",
+        "equals": "#ffffff"
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "features",
+        "style_layer": "default-circle",
+        "pointer": "/paint/circle-stroke-width",
+        "equals": 1
+      },
+      {
+        "check": "style_layer_count",
+        "layer": "features",
+        "count": 4
+      }
+    ]
+  }
+}

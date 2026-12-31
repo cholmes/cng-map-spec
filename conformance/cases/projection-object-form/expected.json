@@ -1,0 +1,30 @@
+{
+  "case": "projection-object-form",
+  "title": "The object form of projection must not make the document unreadable",
+  "spec": [
+    "Projection Object"
+  ],
+  "document": "document.map.json",
+  "notes": "A client that only knows the string form must still open the document and load its layers. A display-only client reports approximated naming the projection rather than claiming the document was honoured.",
+  "expect": {
+    "layers": {
+      "features": {
+        "status": "loaded"
+      }
+    },
+    "map_status_absent": [
+      {
+        "status": "failed"
+      }
+    ],
+    "map_status": [
+      {
+        "status": "approximated",
+        "reason_contains": [
+          "28992"
+        ],
+        "applies": "display-only-clients"
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "case": "style-inline-only",
+  "title": "With no href, every inline style layer is kept",
+  "spec": [
+    "Style Object"
+  ],
+  "document": "document.map.json",
+  "notes": "The merge path must not swallow an inline-only style.",
+  "expect": {
+    "layers": {
+      "roads": {
+        "status": "loaded"
+      }
+    },
+    "style": [
+      {
+        "check": "style_layer_count",
+        "layer": "roads",
+        "count": 2
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "roads",
+        "style_layer": "roads-fill",
+        "pointer": "/paint/fill-color",
+        "equals": "#abcdef"
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "roads",
+        "style_layer": "roads-line",
+        "pointer": "/paint/line-width",
+        "equals": 3
+      }
+    ]
+  }
+}

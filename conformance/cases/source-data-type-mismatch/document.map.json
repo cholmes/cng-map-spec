@@ -1,0 +1,35 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "data_type contradicts the TileJSON",
+  "view": {
+    "center": [
+      0,
+      0
+    ],
+    "zoom": 4
+  },
+  "layers": [
+    {
+      "id": "tiles",
+      "source": {
+        "type": "tilejson",
+        "href": "assets/tiles.tilejson.json",
+        "data_type": "raster"
+      },
+      "style": {
+        "layers": [
+          {
+            "id": "roads",
+            "type": "line",
+            "source": "data",
+            "source-layer": "roads",
+            "paint": {
+              "line-color": "#333333"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

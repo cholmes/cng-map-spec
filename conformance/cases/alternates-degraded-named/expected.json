@@ -1,0 +1,26 @@
+{
+  "case": "alternates-degraded-named",
+  "title": "Taking a degrading delivery reports approximated naming the purpose",
+  "spec": [
+    "Alternate deliveries",
+    "Layer status"
+  ],
+  "document": "document.map.json",
+  "notes": "A client with a WMS path renders the canonical source, reports loaded and declares no non-wms-clients tag. A client without one takes the alternate \u2014 and must then say that the reader is looking at a picture of the data, naming the purpose the document gave it.",
+  "expect": {
+    "layers": {
+      "imagery": {
+        "status": "approximated",
+        "reason_contains": [
+          "rendered"
+        ],
+        "applies": "non-wms-clients"
+      }
+    },
+    "map_status_absent": [
+      {
+        "status": "failed"
+      }
+    ]
+  }
+}

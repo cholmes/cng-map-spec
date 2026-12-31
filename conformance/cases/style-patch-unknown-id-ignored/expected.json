@@ -1,0 +1,35 @@
+{
+  "case": "style-patch-unknown-id-ignored",
+  "title": "An override naming an id the referenced style lacks is ignored, not appended",
+  "spec": [
+    "Style Object"
+  ],
+  "document": "document.map.json",
+  "notes": "An override is a statement about something that exists; a publisher who has since removed a layer has made a change the override cannot undo.",
+  "expect": {
+    "layers": {
+      "roads": {
+        "status": "loaded"
+      }
+    },
+    "style": [
+      {
+        "check": "style_layer_absent",
+        "layer": "roads",
+        "style_layer": "bridges"
+      },
+      {
+        "check": "style_layer_count",
+        "layer": "roads",
+        "count": 2
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "roads",
+        "style_layer": "roads",
+        "pointer": "/paint/line-color",
+        "equals": "#ff0000"
+      }
+    ]
+  }
+}

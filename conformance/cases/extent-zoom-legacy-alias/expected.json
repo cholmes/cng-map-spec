@@ -1,0 +1,21 @@
+{
+  "case": "extent-zoom-legacy-alias",
+  "title": "The 0.1.0 extent.minzoom/maxzoom spelling MAY be read as a legacy alias",
+  "spec": [
+    "Extent Object"
+  ],
+  "document": "document.map.json",
+  "notes": "The extent's maxzoom was inclusive in 0.1.0 as well, so the alias maps onto zoom_range unchanged. Reading it is a MAY: a client that ignores the alias declares no legacy-alias-clients tag and skips this case.",
+  "expect": {
+    "layers": {
+      "features": {
+        "status": "loaded"
+      }
+    },
+    "limits": {
+      "min_zoom": 4,
+      "max_zoom": 10,
+      "applies": "legacy-alias-clients"
+    }
+  }
+}

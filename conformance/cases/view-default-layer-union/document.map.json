@@ -1,0 +1,109 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "default view from the layer union",
+  "layers": [
+    {
+      "id": "west",
+      "title": "west",
+      "source": {
+        "type": "geojson",
+        "data": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "name": "a"
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "bbox": [
+        -10.0,
+        0.0,
+        -8.0,
+        2.0
+      ]
+    },
+    {
+      "id": "east",
+      "title": "east",
+      "source": {
+        "type": "geojson",
+        "data": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "name": "a"
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "bbox": [
+        8.0,
+        0.0,
+        10.0,
+        2.0
+      ]
+    }
+  ]
+}

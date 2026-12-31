@@ -8,6 +8,9 @@
 - **File suffix:** `.map.json`
 - **JSON Schema:** [json-schema/schema.json](json-schema/schema.json)
 - **Validator:** [validator/](validator/) — schema plus lint rules, in the browser
+- **Conformance suite:** [conformance/](conformance/) — fixture documents
+  paired with the behaviour a client must produce, for the rules no schema
+  can check
 - **Status:** Draft for discussion
 
 A **map document** describes an ordered set of layers over a basemap,

@@ -1,0 +1,21 @@
+{
+  "case": "extent-zoom-range-beats-alias",
+  "title": "zoom_range wins and the legacy alias is ignored when both are present",
+  "spec": [
+    "Extent Object"
+  ],
+  "document": "document.map.json",
+  "notes": "A client that reads the alias last ends up with 1..20.",
+  "expect": {
+    "layers": {
+      "features": {
+        "status": "loaded"
+      }
+    },
+    "limits": {
+      "min_zoom": 4,
+      "max_zoom": 10,
+      "applies": "limit-enforcing-clients"
+    }
+  }
+}

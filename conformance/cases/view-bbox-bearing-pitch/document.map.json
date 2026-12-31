@@ -1,0 +1,62 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "bbox with bearing and pitch",
+  "view": {
+    "bbox": [
+      4.0,
+      44.0,
+      6.0,
+      46.0
+    ],
+    "bearing": 45,
+    "pitch": 30
+  },
+  "layers": [
+    {
+      "id": "features",
+      "title": "features",
+      "source": {
+        "type": "geojson",
+        "data": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "name": "a"
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

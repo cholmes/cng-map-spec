@@ -1,0 +1,28 @@
+{
+  "version": 8,
+  "name": "overlay stylesheet",
+  "sources": {
+    "hazard": {
+      "type": "geojson",
+      "data": "https://example.com/hazard.geojson"
+    }
+  },
+  "layers": [
+    {
+      "id": "bg",
+      "type": "background",
+      "paint": {
+        "background-color": "#000000"
+      }
+    },
+    {
+      "id": "hazard-fill",
+      "type": "fill",
+      "source": "hazard",
+      "paint": {
+        "fill-color": "#cc0000",
+        "fill-opacity": 0.6
+      }
+    }
+  ]
+}

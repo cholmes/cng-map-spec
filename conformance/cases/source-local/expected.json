@@ -1,0 +1,28 @@
+{
+  "case": "source-local",
+  "title": "A local source is skipped with the file name as the reason",
+  "spec": [
+    "local",
+    "Layer status"
+  ],
+  "document": "document.map.json",
+  "notes": "The reader is told which file is missing rather than that something went wrong \u2014 which is what name, media_type and size are in the document for.",
+  "expect": {
+    "layers": {
+      "rivers": {
+        "status": "skipped",
+        "reason_contains": [
+          "rivers.shp"
+        ]
+      },
+      "good": {
+        "status": "loaded"
+      }
+    },
+    "map_status_absent": [
+      {
+        "status": "failed"
+      }
+    ]
+  }
+}

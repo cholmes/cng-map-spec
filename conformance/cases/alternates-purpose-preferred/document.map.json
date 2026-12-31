@@ -1,0 +1,55 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "purpose outranks source type and size",
+  "view": {
+    "center": [
+      0,
+      0
+    ],
+    "zoom": 4
+  },
+  "layers": [
+    {
+      "id": "tiles",
+      "source": {
+        "type": "pmtiles",
+        "href": "https://example.com/data/tiles.pmtiles",
+        "data_type": "vector",
+        "source_layers": [
+          "roads"
+        ],
+        "size": 48000000,
+        "alternates": [
+          {
+            "type": "xyz",
+            "href": "https://example.com/coarse/{z}/{x}/{y}.mvt",
+            "format": "mvt",
+            "purpose": "lower-fidelity",
+            "size": 1200000
+          },
+          {
+            "type": "tilejson",
+            "href": "https://example.com/tiles.json",
+            "data_type": "vector",
+            "purpose": "faster",
+            "size": 48000000
+          }
+        ]
+      },
+      "style": {
+        "layers": [
+          {
+            "id": "roads",
+            "type": "line",
+            "source": "data",
+            "source-layer": "roads",
+            "paint": {
+              "line-color": "#333333"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

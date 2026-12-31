@@ -1,0 +1,69 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "legacy extent zooms",
+  "view": {
+    "center": [
+      0,
+      0
+    ],
+    "zoom": 6
+  },
+  "extent": {
+    "bbox": [
+      -10.0,
+      -10.0,
+      10.0,
+      10.0
+    ],
+    "minzoom": 4,
+    "maxzoom": 10
+  },
+  "layers": [
+    {
+      "id": "features",
+      "title": "features",
+      "source": {
+        "type": "geojson",
+        "data": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "properties": {
+                "name": "a"
+              },
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      1,
+                      1
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

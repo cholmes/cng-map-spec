@@ -1,0 +1,45 @@
+{
+  "case": "maplibre-style-overlay",
+  "title": "A maplibre-style overlay loses its background layer and gains namespaced ids",
+  "spec": [
+    "maplibre-style as an overlay"
+  ],
+  "document": "document.map.json",
+  "notes": "A background layer covers everything below it, which for an overlay means the basemap. Sources and layer ids are namespaced under the Layer's id and every style layer's source is rewired to the namespaced name. A renderer that cannot host a second whole stylesheet reports skipped \u2014 that is architectural, not a bug.",
+  "expect": {
+    "layers": {
+      "hazards": [
+        {
+          "status": "loaded",
+          "applies": "nested-stylesheet-clients"
+        },
+        {
+          "status": "skipped",
+          "applies": "flat-stylesheet-clients"
+        }
+      ]
+    },
+    "style": [
+      {
+        "check": "style_layer_absent",
+        "layer": "hazards",
+        "style_layer": "bg",
+        "applies": "nested-stylesheet-clients"
+      },
+      {
+        "check": "style_layer_present",
+        "layer": "hazards",
+        "style_layer": "hazard-fill",
+        "applies": "nested-stylesheet-clients"
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "hazards",
+        "style_layer": "hazard-fill",
+        "pointer": "/source",
+        "equals": "hazards:hazard",
+        "applies": "whole-style-clients,nested-stylesheet-clients"
+      }
+    ]
+  }
+}

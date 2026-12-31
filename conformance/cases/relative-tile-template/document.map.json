@@ -1,0 +1,29 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "a relative tile template",
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://example.com/maps/demo.map.json",
+      "type": "application/json"
+    }
+  ],
+  "view": {
+    "center": [
+      0,
+      0
+    ],
+    "zoom": 4
+  },
+  "layers": [
+    {
+      "id": "tiles",
+      "source": {
+        "type": "xyz",
+        "href": "tiles/{z}/{x}/{y}.png",
+        "format": "png"
+      }
+    }
+  ]
+}

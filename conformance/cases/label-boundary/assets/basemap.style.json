@@ -1,0 +1,55 @@
+{
+  "version": 8,
+  "name": "fixture basemap",
+  "sources": {
+    "base": {
+      "type": "vector",
+      "url": "https://example.com/basemap/tiles.json"
+    }
+  },
+  "layers": [
+    {
+      "id": "bg",
+      "type": "background",
+      "paint": {
+        "background-color": "#ffffff"
+      }
+    },
+    {
+      "id": "landuse",
+      "type": "fill",
+      "source": "base",
+      "source-layer": "landuse",
+      "paint": {
+        "fill-color": "#eeeeee"
+      }
+    },
+    {
+      "id": "road-shields",
+      "type": "symbol",
+      "source": "base",
+      "source-layer": "transportation_name",
+      "layout": {
+        "text-field": "{ref}"
+      }
+    },
+    {
+      "id": "cng:label-boundary",
+      "type": "symbol",
+      "source": "base",
+      "source-layer": "place",
+      "layout": {
+        "visibility": "none"
+      }
+    },
+    {
+      "id": "place-labels",
+      "type": "symbol",
+      "source": "base",
+      "source-layer": "place",
+      "layout": {
+        "text-field": "{name}"
+      }
+    }
+  ]
+}

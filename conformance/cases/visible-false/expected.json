@@ -1,0 +1,25 @@
+{
+  "case": "visible-false",
+  "title": "visible false reports hidden, not skipped",
+  "spec": [
+    "Layer Object",
+    "Layer status"
+  ],
+  "document": "document.map.json",
+  "notes": "hidden is the reader's own doing; it is not skipped, not failed and not absent from the report.",
+  "expect": {
+    "layers": {
+      "off": {
+        "status": "hidden"
+      },
+      "on": {
+        "status": "loaded"
+      }
+    },
+    "map_status_absent": [
+      {
+        "status": "failed"
+      }
+    ]
+  }
+}

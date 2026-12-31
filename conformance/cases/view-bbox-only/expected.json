@@ -1,0 +1,29 @@
+{
+  "case": "view-bbox-only",
+  "title": "A view with bbox alone opens on that box",
+  "spec": [
+    "View Object"
+  ],
+  "document": "document.map.json",
+  "notes": "The camera is fitted to the box, so its centre is the box's centre. The zoom a fit produces depends on the viewport and is not asserted.",
+  "expect": {
+    "layers": {
+      "features": {
+        "status": "loaded"
+      }
+    },
+    "view": {
+      "center_near": [
+        5.0,
+        45.0,
+        0.25
+      ],
+      "bbox_within": [
+        0.0,
+        38.0,
+        10.0,
+        52.0
+      ]
+    }
+  }
+}

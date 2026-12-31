@@ -1,0 +1,17 @@
+{
+  "tilejson": "3.0.0",
+  "name": "fixture tiles",
+  "tiles": [
+    "https://example.com/tiles/{z}/{x}/{y}.mvt"
+  ],
+  "minzoom": 0,
+  "maxzoom": 14,
+  "vector_layers": [
+    {
+      "id": "roads",
+      "fields": {
+        "name": "String"
+      }
+    }
+  ]
+}

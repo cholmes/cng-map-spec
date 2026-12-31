@@ -1,0 +1,34 @@
+{
+  "case": "source-data-type-mismatch",
+  "title": "The archive's own header beats a wrong data_type declaration, with a warning",
+  "spec": [
+    "data_type"
+  ],
+  "document": "document.map.json",
+  "notes": "The TileJSON declares vector_layers, so the data is vector whatever the document says. The mismatch is a warning, never an error: the client renders what the data actually is and says the document is wrong. Honouring the declaration instead draws nothing at all, silently. A client that never reads the header declares no header-reading-clients tag and skips this case.",
+  "expect": {
+    "layers": {
+      "tiles": {
+        "status": "approximated",
+        "reason_contains": [
+          "data_type",
+          "vector"
+        ],
+        "applies": "header-reading-clients"
+      }
+    },
+    "map_status_absent": [
+      {
+        "status": "failed"
+      }
+    ],
+    "style": [
+      {
+        "check": "style_layer_present",
+        "layer": "tiles",
+        "style_layer": "roads",
+        "applies": "header-reading-clients"
+      }
+    ]
+  }
+}

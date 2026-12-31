@@ -1,0 +1,44 @@
+{
+  "case": "style-patch-preserves",
+  "title": "An inline override merges into the referenced layer property by property",
+  "spec": [
+    "Style Object"
+  ],
+  "document": "document.map.json",
+  "notes": "0.1.0's revoked replace-and-append loses line-width, the whole layout block and the casing layer. The referenced style is a fixture-local relative href, so this case also exercises relative resolution.",
+  "expect": {
+    "layers": {
+      "roads": {
+        "status": "loaded"
+      }
+    },
+    "style": [
+      {
+        "check": "style_layer_value",
+        "layer": "roads",
+        "style_layer": "roads",
+        "pointer": "/paint/line-color",
+        "equals": "#ff0000"
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "roads",
+        "style_layer": "roads",
+        "pointer": "/paint/line-width",
+        "equals": 2
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "roads",
+        "style_layer": "roads",
+        "pointer": "/layout/line-cap",
+        "equals": "round"
+      },
+      {
+        "check": "style_layer_present",
+        "layer": "roads",
+        "style_layer": "roads-casing"
+      }
+    ]
+  }
+}

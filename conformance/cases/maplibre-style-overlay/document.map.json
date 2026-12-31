@@ -1,0 +1,21 @@
+{
+  "map_version": "0.1.0",
+  "type": "Map",
+  "title": "a whole stylesheet as an overlay",
+  "view": {
+    "center": [
+      0,
+      0
+    ],
+    "zoom": 4
+  },
+  "layers": [
+    {
+      "id": "hazards",
+      "source": {
+        "type": "maplibre-style",
+        "href": "assets/overlay.style.json"
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "case": "style-patch-null-deletes",
+  "title": "An explicit null member deletes the member it names",
+  "spec": [
+    "Style Object"
+  ],
+  "document": "document.map.json",
+  "notes": "RFC 7396: a solid line is the authored result, and line-width survives.",
+  "expect": {
+    "layers": {
+      "roads": {
+        "status": "loaded"
+      }
+    },
+    "style": [
+      {
+        "check": "style_layer_pointer_absent",
+        "layer": "roads",
+        "style_layer": "roads",
+        "pointer": "/paint/line-dasharray"
+      },
+      {
+        "check": "style_layer_value",
+        "layer": "roads",
+        "style_layer": "roads",
+        "pointer": "/paint/line-width",
+        "equals": 2
+      }
+    ]
+  }
+}
