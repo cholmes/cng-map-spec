@@ -1,20 +1,30 @@
 {
   "case": "default-portrayal-tiled-skipped",
-  "title": "A tiled vector source with no style and no source_layers is skipped with the reason",
+  "title": "A tiled vector source with no style and no source_layers is reported with the reason, skipped or approximated by renderer family",
   "spec": [
     "Default portrayal",
     "Layer status"
   ],
   "document": "document.map.json",
-  "notes": "The document never names the layers inside the archive, so a client cannot key even a geometry-based default on it. Nothing is fetched: the decision is a pure function of the document. The reason's wording is not fixed by the spec, so only the word 'style' is pinned.",
+  "notes": "The document never names the layers inside the archive, so a client cannot key even a geometry-based default on it. Nothing is fetched: the decision is a pure function of the document. A client that has drawn nothing says 'skipped'; one whose layer construction and portrayal are separate steps already has the tiles on screen in its own symbology and says 'approximated' with the same reason, because 'skipped' means not attempted. The reason's wording is not fixed by the spec, so only the word 'style' is pinned. What no client may do is report the layer loaded, or not report it at all.",
   "expect": {
     "layers": {
-      "tiles": {
-        "status": "skipped",
-        "reason_contains": [
-          "style"
-        ]
-      }
+      "tiles": [
+        {
+          "status": "skipped",
+          "reason_contains": [
+            "style"
+          ],
+          "applies": "unified-portrayal-clients"
+        },
+        {
+          "status": "approximated",
+          "reason_contains": [
+            "style"
+          ],
+          "applies": "separate-portrayal-clients"
+        }
+      ]
     },
     "map_status_absent": [
       {

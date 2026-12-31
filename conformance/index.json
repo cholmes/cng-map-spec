@@ -104,7 +104,7 @@
     },
     {
       "case": "default-portrayal-tiled-skipped",
-      "title": "A tiled vector source with no style and no source_layers is skipped with the reason",
+      "title": "A tiled vector source with no style and no source_layers is reported with the reason, skipped or approximated by renderer family",
       "spec": [
         "Default portrayal",
         "Layer status"

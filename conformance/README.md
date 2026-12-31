@@ -70,6 +70,8 @@ never exercised.
 | `whole-style-clients` | it assembles a complete style document, so cross-layer order and source ids are observable |
 | `interleaving-clients` | it can insert overlay style layers among the basemap's, per [Degraded placement](../README.md#degraded-placement) |
 | `non-interleaving-clients` | it cannot, and so places overlays above the whole basemap |
+| `unified-portrayal-clients` | a layer is not constructed until its portrayal is known, so an unstyleable source draws nothing |
+| `separate-portrayal-clients` | layer construction and portrayal are separate steps, so a tiled source is already drawing in the client's own symbology when styling runs (a desktop GIS) |
 | `nested-stylesheet-clients` | it can host a second whole stylesheet as an overlay |
 | `flat-stylesheet-clients` | it cannot, and reports such a layer `skipped` |
 | `camera-bbox-clients` | its camera is observable as a bounding box, not only as centre and zoom |
@@ -81,7 +83,8 @@ never exercised.
 | `non-wms-clients` | it has no native WMS path |
 
 `interleaving-clients` and `non-interleaving-clients` are exclusive, as are
-`nested-stylesheet-clients` and `flat-stylesheet-clients`. Where a case
+`nested-stylesheet-clients` and `flat-stylesheet-clients`, and
+`unified-portrayal-clients` and `separate-portrayal-clients`. Where a case
 expects a different outcome per family, it lists one expectation per tag
 and the runner applies whichever matches.
 

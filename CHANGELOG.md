@@ -2,6 +2,67 @@
 
 ## Unreleased
 
+### Answers to the QGIS plugin's open questions (§15–18 and leftovers)
+
+`qgis-cng-map/docs/spec-feedback.md` is the fourth implementation report
+against 0.1.0 and the first from a desktop GIS whose layer construction
+and portrayal are separate steps. Its four new sections and two of its
+smaller items are now settled in the text; no field changed, so
+`map_version` stays `0.1.0`.
+
+- **Binding fallback is decided** ([Style Object](README.md#style-object)).
+  Under a `source_layers` restriction, a style layer that names no
+  `source-layer` **at all** is kept — the restriction says which of the
+  data's layers are in play, not that a style layer must name one, and
+  the optimistic rule two paragraphs earlier governs. Clients SHOULD
+  report how many of the stylesheet's layers the restriction left
+  unbound. (§16; both readings had been implemented.)
+- **`skipped` versus `approximated` for an unstyleable tiled source**
+  ([Default portrayal](README.md#default-portrayal),
+  [Layer status](README.md#layer-status)). `skipped` remains the SHOULD
+  for a client that has drawn nothing. A renderer that has already built
+  and drawn the layer in its own symbology by the time styling runs
+  reports `approximated` with the same reason, because `skipped` keeps
+  meaning *not drawn and not attempted* and such a client cannot
+  un-attempt its own layer construction. (§17.)
+- **Exporter conformance gains `carried`**
+  ([Exporter conformance](README.md#exporter-conformance)). A field
+  stashed on open and written back byte for byte, never represented and
+  never editable, is neither dropped nor represented. An exporter MUST
+  surface carried fields distinct from dropped, one note per class of
+  field being enough. (§15.)
+- **No basemap, no degraded placement**
+  ([Degraded placement](README.md#degraded-placement)). With no
+  `basemap` there are no labels to be below, so a client MUST NOT report
+  `slot` degraded; read literally the old rule fired on every overlay of
+  every basemap-less map. (§18.)
+- **Forks record the parent** ([General rules](README.md#general-rules)).
+  A fork SHOULD write a `derived_from` link to the parent document when
+  its URL is known — which it is whenever the document was opened from
+  one. Lineage is unrecoverable after the fact.
+- **One carve-out to absolutize-on-re-save**
+  ([General rules](README.md#general-rules)). An exporter MAY leave
+  `thumbnail` relative when it writes the image beside the document in
+  the same act (`document.map.json` + `document.thumbnail.webp`), as a
+  real client download does; the pair must then travel together.
+- **`ogc-tiles` names its link relation** ([ogc-tiles](README.md#ogc-tiles)).
+  Clients MUST read the templated `item` link from the tileset resource
+  rather than guess a path. Rewriting
+  `{tileMatrix}/{tileRow}/{tileCol}` to `{z}/{y}/{x}` is valid only for
+  WebMercatorQuad-like sets; otherwise a client MAY skip the layer,
+  naming the matrix set. (§6.)
+- **Two smaller items** (§13). A strictly 2D client ignores `view.pitch`
+  and reports `approximated` at map level **once**
+  ([View Object](README.md#view-object)). A client deriving its legend
+  from its own symbology SHOULD show an authored legend it cannot
+  reconcile, or report the layer `approximated`, and MUST NOT silently
+  substitute its own ([Legend Object](README.md#legend-object)).
+
+The suite's `default-portrayal-tiled-skipped` case now carries one
+expectation per renderer family, under the new
+`unified-portrayal-clients` / `separate-portrayal-clients` capability
+tags.
+
 ### Canonical identifiers moved to GitHub Pages
 
 GitHub Pages is now enabled on the repository, so

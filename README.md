@@ -75,6 +75,14 @@ This spec is independent of STAC but designed to compose with it:
     that is not under an `href` key. The obvious absolutizer walks `href`
     keys and silently leaves a relative thumbnail broken; this bit at
     least one implementation. Skip `data:` URIs.
+  - **One carve-out: a sidecar the exporter writes itself.** An exporter
+    MAY leave `thumbnail` relative when it writes the image beside the
+    document in the same act (`document.map.json` +
+    `document.thumbnail.webp` saved or downloaded together) — a client
+    download produced exactly this pair and it resolves. The pair MUST
+    then travel together: move or re-host either alone and the reference
+    breaks, so an exporter that cannot guarantee the sibling SHOULD
+    absolutize instead.
   - **URL templates are carved out.** An `xyz` `href` containing `{z}`,
     `{x}`, `{y}` or `{s}` is a template, not a URL. If it is relative, a
     client resolves it as a URL and then **restores the braces** —
@@ -87,6 +95,11 @@ This spec is independent of STAC but designed to compose with it:
   longer exists — including layers the forker removed. A client that
   forks a map SHOULD drop `thumbnail` or regenerate it, and MUST NOT
   carry it over as the fork's own.
+- **Forks record the parent.** A client that forks a map SHOULD write a
+  [`derived_from`](#link-object) link to the parent document whenever the
+  parent's URL is known — which it is in the ordinary case, because the
+  document was opened from one. Lineage is cheap to write at the moment
+  of the fork and unrecoverable afterwards.
 - **Unsupported source types**: a client that does not support a source
   type SHOULD skip the layer and inform the user, and MUST NOT fail the
   whole map.
@@ -154,6 +167,10 @@ Either `bbox`, or `center` **and** `zoom`.
 | zoom    | number    | Zoom level (0–24, WebMercatorQuad). REQUIRED with `center` if `bbox` is absent. |
 | bearing | number    | Degrees clockwise from north. Default `0`. |
 | pitch   | number    | Degrees from nadir. Default `0`. |
+
+A strictly 2D client has no use for `pitch` and no per-layer subject to
+hang it on: it SHOULD ignore a non-zero `pitch` and report
+`approximated` at [map level](#layer-status) **once**, not per layer.
 
 `bbox` is the viewport-independent spelling and the one an editor can
 write without knowing the reader's window, which is why **`bbox` wins
@@ -326,7 +343,7 @@ All types:
 | `geojson`        | A GeoJSON document. | `data` (inline GeoJSON object, alternative to `href`) |
 | `geoparquet`     | A [GeoParquet](https://geoparquet.org) file. | — |
 | `flatgeobuf`     | A [FlatGeobuf](https://flatgeobuf.org) file. | — |
-| `ogc-tiles`      | An [OGC API — Tiles](https://docs.ogc.org/is/20-057/20-057.html) tileset. `href` is the tileset resource (its JSON carries the URL template); clients substitute the template per the tile matrix set. | `data_type` (`"vector"`\|`"raster"`, **REQUIRED**), `tile_matrix_set` (default `"WebMercatorQuad"`) |
+| `ogc-tiles`      | An [OGC API — Tiles](https://docs.ogc.org/is/20-057/20-057.html) tileset. `href` is the tileset resource; clients read the templated `item` link from it and substitute per the tile matrix set. See [ogc-tiles](#ogc-tiles). | `data_type` (`"vector"`\|`"raster"`, **REQUIRED**), `tile_matrix_set` (default `"WebMercatorQuad"`) |
 | `wms`            | An OGC WMS endpoint (delivers imagery). `href` is the service endpoint; clients append their own `GetMap` parameters. | `layers` (\[string], **required** — the protocol's own name), `styles` (\[string]), `format`, `transparent`, `dimensions` (object) |
 | `wmts`           | An OGC WMTS service (delivers imagery). `href` is the **GetCapabilities URL**. See [wmts](#wmts) for `template`, the way to avoid fetching it. | `layer` (string, **required**), `style`, `format`, `tile_matrix_set`, `template` (string), `dimensions` (object) |
 | `maplibre-style` | A complete [MapLibre style](https://maplibre.org/maplibre-style-spec/) rendered whole (typically a basemap). | — |
@@ -467,6 +484,24 @@ key") rather than a 401 they cannot. Without `auth`, every commercial
 basemap and most real WMTS services are unshareable under the rule
 above, and implementers invent `source.apiKey` — which puts the secret
 back in the document.
+
+#### ogc-tiles
+
+`href` is the tileset resource, and the template lives in its links:
+clients MUST read the **templated `item` link** — the first `item` link
+whose `href` carries `{tileMatrix}`/`{tileRow}`/`{tileCol}` (or the XYZ
+spelling) — and MUST NOT guess a path from `href`. 0.1.0 named no
+relation and the one implementation that tried picked `item` by
+inspection.
+
+Rewriting `{tileMatrix}/{tileRow}/{tileCol}` to `{z}/{y}/{x}` and
+handing the result to an XYZ reader is valid **only for
+WebMercatorQuad-like matrix sets** — those whose matrix ids are the zoom
+level and whose rows run north to south. For any other
+`tile_matrix_set`, a client without a real tile-matrix-set
+implementation MAY report the layer [`skipped`](#layer-status) naming
+the matrix set, which is the conforming answer rather than drawing tiles
+in the wrong places.
 
 #### wmts
 
@@ -741,6 +776,16 @@ a client MUST restrict binding to it without fetching anything, which is
 the whole reason to publish it. 0.1.0 left the fallback unstated and
 implementations split between binding everything and binding nothing.
 
+**A style layer naming no `source-layer` at all is kept**, even under a
+`source_layers` restriction: the restriction says which of the data's
+layers are in play, not that a style layer must name one, and the
+optimistic rule above governs — an unbound layer is the one that loses
+the map. Clients SHOULD report how many of the stylesheet's layers the
+restriction left unbound, so a reader who sees less than they expected
+learns it was `source_layers` and not the style. Both readings of
+"restrict binding to it" were implemented; this is the one that keeps a
+map on screen.
+
 If no `style` is given for a data source, clients use the
 [default portrayal](#default-portrayal).
 
@@ -792,6 +837,16 @@ style. Reporting the layer [`skipped`](#layer-status) with that as the
 reason is conforming, and is what a client SHOULD do rather than
 range-read an archive to invent a portrayal. With `source_layers` given,
 apply the default portrayal to each named layer.
+
+**Where portrayal is a separate step, `approximated` instead.** A
+renderer that builds a layer object from a source and decides its
+symbology afterwards already has the tiles on screen, in its own
+symbology, by the time the style step runs; calling that `skipped` would
+describe something the reader can plainly see. Such a client MUST report
+`approximated` with the same reason. The two words stay truthful because
+`skipped` keeps meaning *not drawn and not attempted*: a client that has
+attempted nothing says `skipped`, a client that cannot un-attempt its
+own layer construction says `approximated`.
 
 #### maplibre-style as an overlay
 
@@ -919,7 +974,13 @@ group membership as a second, independent visibility axis.
 
 Legends are **authored content**, not derived from styles: the publisher
 states exactly the entries readers should see. Clients MAY additionally
-derive entries from styles, but a provided legend takes precedence. The
+derive entries from styles, but a provided legend takes precedence —
+including where the client drew something else. A client that derives
+its legend from its own symbology and cannot reconcile the two SHOULD
+show the authored legend anyway, or report the layer
+[`approximated`](#layer-status) saying the legend describes a portrayal
+it did not draw; silently substituting a derived legend for an authored
+one is the one thing it MUST NOT do. The
 same object is proposed to Portolan as a standalone mini-spec
 ([portolan-sdi/portolan-spec#340](https://github.com/portolan-sdi/portolan-spec/pull/340));
 the definitions stay identical.
@@ -1130,6 +1191,19 @@ MUST:
   field for — but it MUST surface a list of what did not survive, in
   terms its user can act on ("3 layers used labels with expressions this
   export cannot represent"), at export time.
+- **declare what it carried.** A field the exporter stashed on open and
+  wrote back byte for byte, having never represented it and never let
+  the user edit it, is a third thing: nothing was dropped, and yet the
+  user spent a session looking at a map whose legend, popup, provenance
+  or attribution the client never drew — and a layer they added got none
+  of it. An exporter MUST surface carried fields too, **distinct from
+  dropped**, and one note per class of field is enough ("`legend` on 4
+  layers: written back exactly as given; this client holds no legend
+  state"). A client that says nothing because it lost nothing is
+  arguably conforming and is certainly less useful.
+
+Dropped, carried, represented are the three fates of a field, and only
+the last needs no note.
 
 An exporter MUST NOT silently write a document that looks complete and
 is not. A converter from ArcGIS Web Map JSON that drops `popupInfo`
@@ -1212,6 +1286,11 @@ Rules:
   that one go away").
 - `skipped` and `failed` are separate because one is a fact about the
   client and the other a fact about the server.
+- `skipped` means *not attempted*, which is why a renderer that has
+  already built and drawn a layer before styling runs reports
+  `approximated` where this spec otherwise says `skipped` — see
+  [Default portrayal](#default-portrayal). The reason is the same; only
+  the word that would have been a lie changes.
 - Where a client renders a delivery other than the canonical `source`
   (see [Alternate deliveries](#alternate-deliveries)), or applies a
   degraded `slot` placement (see [Rendering](#rendering-a-map-document)),
@@ -1300,6 +1379,13 @@ reason saying the slot could not be honoured. It MUST NOT silently place
 overlays below the basemap's fills and lines: a `below-labels` overlay
 spliced in at the only available boundary disappears under buildings and
 casings, which is worse than ignoring the field.
+
+**No basemap, nothing to report.** With no `basemap` in the document
+there are no labels for `below-labels` to be below, so placing every
+overlay above the whole (empty) basemap loses nothing and no degradation
+is owed: a client MUST NOT report `slot` degraded on a basemap-less map.
+Read literally, "report each affected layer" fires on every overlay of
+every basemap-less map, which trains readers to ignore the report.
 
 The precise path out is a **declared boundary**. A basemap style MAY
 declare where its labels begin by including an empty `symbol` layer with
