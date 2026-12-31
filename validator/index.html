@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud-Native Map Validator</title>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --bg: #ffffff;
+    --err: #d1242f; --warn: #9a6700; --note: #0969da; --ok: #1a7f37;
+    --err-bg: #fff1f0; --warn-bg: #fff8c5; --note-bg: #ddf4ff; --ok-bg: #dafbe1;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 60rem; padding: 2rem 1.25rem 4rem;
+         font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+         color: var(--fg); background: var(--bg); }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  .sub { color: var(--muted); margin: 0 0 1.5rem; }
+  .sub a { color: var(--note); text-decoration: none; }
+  .sub a:hover { text-decoration: underline; }
+  textarea { width: 100%; height: 16rem; font: 13px/1.45 var(--mono);
+             border: 1px solid var(--border); border-radius: 6px; padding: .6rem;
+             resize: vertical; }
+  textarea.dragover { border-color: var(--note); background: var(--note-bg); }
+  .row { display: flex; gap: .5rem; margin: .6rem 0 0; flex-wrap: wrap; }
+  input[type=url] { flex: 1; min-width: 14rem; border: 1px solid var(--border);
+                    border-radius: 6px; padding: .35rem .6rem; font-size: .9rem; }
+  button { border: 1px solid var(--border); border-radius: 6px; background: #f6f8fa;
+           padding: .35rem .8rem; font-size: .9rem; cursor: pointer; }
+  button:hover { background: #eef1f4; }
+  button.primary { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 600; }
+  button.primary:hover { background: #166f30; }
+  .samples { margin: 1.1rem 0 0; }
+  .samples h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em;
+                color: var(--muted); margin: 0 0 .4rem; }
+  .samples button { font-size: .78rem; padding: .2rem .55rem; margin: 0 .3rem .3rem 0;
+                    font-family: var(--mono); }
+  #summary { margin: 1.4rem 0 0; padding: .55rem .8rem; border-radius: 6px;
+             font-weight: 600; display: none; }
+  #summary.ok   { display: block; background: var(--ok-bg); color: var(--ok); }
+  #summary.err  { display: block; background: var(--err-bg); color: var(--err); }
+  #summary.warn { display: block; background: var(--warn-bg); color: var(--warn); }
+  #summary.note { display: block; background: var(--note-bg); color: var(--note); }
+  .group { margin: 1.2rem 0 0; }
+  .group h2 { font-size: 1rem; margin: 0 0 .5rem; }
+  .group h2 .count { color: var(--muted); font-weight: 400; }
+  .finding { border-left: 3px solid; border-radius: 0 4px 4px 0; padding: .45rem .7rem;
+             margin: 0 0 .45rem; font-size: .9rem; }
+  .finding.error   { border-color: var(--err);  background: var(--err-bg); }
+  .finding.warning { border-color: var(--warn); background: var(--warn-bg); }
+  .finding.note    { border-color: var(--note); background: var(--note-bg); }
+  .finding .path { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+  .finding .ref { font-size: .8rem; }
+  .finding .ref a { color: var(--note); text-decoration: none; }
+  .finding .ref a:hover { text-decoration: underline; }
+  footer { margin-top: 3rem; font-size: .8rem; color: var(--muted); }
+  footer a { color: var(--note); text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>Cloud-Native Map Validator</h1>
+<p class="sub">Checks a <code>.map.json</code> document against the
+  <a href="../json-schema/schema.json">JSON Schema</a> and the
+  <a href="../">Cloud-Native Map spec</a>'s rules the schema cannot express.
+  Runs in the browser; the document is not uploaded.</p>
+
+<textarea id="doc" spellcheck="false" placeholder='Paste a map document, or drop a .map.json file here.'></textarea>
+<div class="row">
+  <input type="url" id="url" placeholder="https://example.com/map.map.json">
+  <button id="load">Load URL</button>
+  <button id="validate" class="primary">Validate</button>
+  <button id="clear">Clear</button>
+</div>
+
+<div class="samples">
+  <h2>Samples</h2>
+  <div id="sampleButtons"></div>
+</div>
+
+<div id="summary"></div>
+<div id="results"></div>
+
+<footer>Schema: Ajv 2020-12 (vendored). Lint rules cite the
+  <a href="../">spec</a> section they come from. Source:
+  <a href="https://github.com/cholmes/cng-map-spec/tree/main/validator">validator/</a>.</footer>
+
+<script src="vendor/ajv2020.bundle.min.js"></script>
+<script>
+"use strict";
+
+/* ---------- setup ---------- */
+
+const SPEC = "../#";
+const SAMPLES = [
+  "simple", "us-county-income", "us-counties", "nz-buildings-pmtiles",
+  "buildings-two-mappers", "earthquakes-live", "hurricane-melissa",
+  "ring-of-fire", "store-locators", "vector-files", "source-alternates",
+  "cog-rescale", "sentinel-2-cog", "namib-sand-sea", "world-land-cover",
+  "italy-orthophotos", "gibs-daily-earth", "ogc-api-tiles", "wms-wmts",
+  "maplibre-extension"
+];
+
+let compiled = null;
+async function getValidator() {
+  if (compiled) return compiled;
+  const res = await fetch("../json-schema/schema.json");
+  if (!res.ok) throw new Error("schema fetch failed: HTTP " + res.status);
+  const schema = await res.json();
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  ajvAddFormats(ajv);
+  compiled = ajv.compile(schema);
+  return compiled;
+}
+
+/* ---------- lint rules (beyond the schema) ---------- */
+
+const REFS = {
+  view:        ["View Object",               "view-object"],
+  extent:      ["Extent Object",             "extent-object"],
+  data_type:   ["data_type",                 "data_type"],
+  local:       ["local",                     "local"],
+  alternates:  ["Alternate deliveries",      "alternate-deliveries"],
+  sprite:      ["Layer Style profile",       "layer-style-profile"],
+  boundary:    ["Rendering a map document",  "rendering-a-map-document"],
+  projection:  ["Projection Object",         "projection-object"],
+  general:     ["General rules",             "general-rules"],
+  credentials: ["Credentials",               "credentials"],
+  group:       ["Group Object",              "group-object"],
+  style:       ["Style Object",              "style-object"],
+  map:         ["Map Object",                "map-object"],
+  zoom:        ["Zoom and scale conventions","zoom-and-scale-conventions"]
+};
+
+const PURPOSES = ["primary", "faster", "fallback", "lower-fidelity", "rendered"];
+const TILED_NEED_DATA_TYPE = ["pmtiles", "tilejson", "ogc-tiles"];
+const CRED_PARAMS = ["token", "access_token", "key", "apikey", "api_key",
+                     "signature", "sig", "x-amz-signature"];
+const BOUNDARY_MISSPELLINGS = ["cng:label_boundary", "cng-label-boundary", "label-boundary"];
+
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// Every Layer Object in the document: [layer, pointer]
+function eachLayer(doc, cb) {
+  if (isObj(doc.basemap)) cb(doc.basemap, "/basemap");
+  if (Array.isArray(doc.layers)) {
+    doc.layers.forEach((l, i) => { if (isObj(l)) cb(l, "/layers/" + i); });
+  }
+}
+
+// Every Source Object (canonical and alternates): cb(src, pointer, isAlternate)
+function eachSource(doc, cb) {
+  eachLayer(doc, (layer, lp) => {
+    const src = layer.source;
+    if (!isObj(src)) return;
+    cb(src, lp + "/source", false);
+    if (Array.isArray(src.alternates)) {
+      src.alternates.forEach((alt, i) => {
+        if (isObj(alt)) cb(alt, lp + "/source/alternates/" + i, true);
+      });
+    }
+  });
+}
+
+// Every href-ish URL in the document: cb(value, pointer)
+function eachHref(doc, cb) {
+  const walk = (node, ptr) => {
+    if (Array.isArray(node)) { node.forEach((v, i) => walk(v, ptr + "/" + i)); return; }
+    if (!isObj(node)) return;
+    for (const [k, v] of Object.entries(node)) {
+      const p = ptr + "/" + k.replace(/~/g, "~0").replace(/\//g, "~1");
+      if ((k === "href" || k === "template") && typeof v === "string") cb(v, p);
+      else walk(v, p);
+    }
+  };
+  walk(doc, "");
+  if (typeof doc.thumbnail === "string") cb(doc.thumbnail, "/thumbnail");
+}
+
+const isRelative = (u) => !/^[a-z][a-z0-9+.-]*:/i.test(u) && !u.startsWith("//");
+
+function lint(doc) {
+  const out = [];
+  const add = (sev, path, msg, refKey) =>
+    out.push({ sev, path, msg, ref: REFS[refKey] });
+  if (!isObj(doc)) return out;
+
+  /* view: bbox, or center + zoom; bbox wins */
+  if (isObj(doc.view)) {
+    const v = doc.view;
+    const hasBbox = v.bbox !== undefined;
+    const hasCZ = v.center !== undefined && v.zoom !== undefined;
+    if (!hasBbox && !hasCZ)
+      add("error", "/view", "view needs bbox, or center and zoom.", "view");
+    if (hasBbox && (v.center !== undefined || v.zoom !== undefined))
+      add("note", "/view", "bbox and center/zoom both present — bbox wins.", "view");
+  }
+
+  /* extent: legacy minzoom/maxzoom; zoom_range order */
+  if (isObj(doc.extent)) {
+    for (const k of ["minzoom", "maxzoom"]) {
+      if (doc.extent[k] !== undefined)
+        add("warning", "/extent/" + k,
+            "extent." + k + " is a legacy 0.1.0 alias; publishers MUST write zoom_range.",
+            "extent");
+    }
+    const zr = doc.extent.zoom_range;
+    if (Array.isArray(zr) && zr.length === 2 &&
+        typeof zr[0] === "number" && typeof zr[1] === "number" && zr[0] > zr[1])
+      add("error", "/extent/zoom_range",
+          "zoom_range min > max; max MUST be ≥ min (both inclusive).", "extent");
+  }
+
+  /* sources: data_type, local, alternates, crs alias */
+  const hrefPointers = [];
+  eachHref(doc, (u, p) => { if (!u.startsWith("data:")) hrefPointers.push(p); });
+
+  eachSource(doc, (src, sp, isAlt) => {
+    if (TILED_NEED_DATA_TYPE.includes(src.type) && src.data_type === undefined)
+      add("error", sp,
+          "data_type is REQUIRED on " + src.type + " sources (RECOMMENDED in draft 0.1.0, REQUIRED since 0.1.0 final).",
+          "data_type");
+
+    if (src.type === "local") {
+      if (typeof src.name !== "string" || !src.name)
+        add("error", sp, "local source needs name.", "local");
+      if (hrefPointers.length > 0)
+        add("warning", sp,
+            "local source: valid in a working document, never in a published one. Upload the data and rewrite the source before publishing.",
+            "local");
+    }
+
+    if (src.purpose !== undefined && !PURPOSES.includes(src.purpose))
+      add("error", sp + "/purpose",
+          "purpose must be one of " + PURPOSES.join(" | ") + ".", "alternates");
+
+    if (isAlt && src.alternates !== undefined)
+      add("error", sp + "/alternates",
+          "alternates MUST NOT nest: entries carry no alternates of their own.", "alternates");
+
+    if (!isAlt && Array.isArray(src.alternates)) {
+      src.alternates.forEach((alt, i) => {
+        if (isObj(alt) && alt.purpose === "primary")
+          add("warning", sp + "/alternates/" + i + "/purpose",
+              "entry claims purpose 'primary'; the containing source is primary by definition — more than one primary.",
+              "alternates");
+      });
+    }
+
+    const crs = src.crs;
+    if (crs === "102100" || crs === "EPSG:102100")
+      add("note", sp + "/crs", "102100 is Esri's Web Mercator code; read as EPSG:3857.", "projection");
+  });
+
+  /* layer ids with ':', zoom pairs, group references */
+  const groupIds = new Set(
+    (Array.isArray(doc.groups) ? doc.groups : []).filter(isObj).map(g => g.id));
+  const anyStylesheet =
+    (() => { let found = false;
+      eachLayer(doc, (l) => {
+        if (isObj(l.style) && typeof l.style.href === "string") found = true;
+        if (isObj(l.source) && l.source.type === "maplibre-style") found = true;
+      });
+      return found; })();
+
+  eachLayer(doc, (layer, lp) => {
+    if (typeof layer.id === "string" && layer.id.includes(":")) {
+      if (anyStylesheet)
+        add("error", lp + "/id",
+            "layer id contains ':', MapLibre's sprite-id separator; with a bound stylesheet that declares a sprite, clients MUST reject the document. Rename the layer.",
+            "sprite");
+      else
+        add("warning", lp + "/id",
+            "layer id contains ':'; ids SHOULD avoid ':' (it is MapLibre's sprite-id separator).",
+            "sprite");
+    }
+
+    if (typeof layer.minzoom === "number" && typeof layer.maxzoom === "number" &&
+        layer.minzoom >= layer.maxzoom)
+      add("warning", lp,
+          "minzoom ≥ maxzoom: maxzoom is exclusive (shown at zoom < maxzoom), so the layer is never shown.",
+          "zoom");
+
+    if (typeof layer.group === "string" && !groupIds.has(layer.group))
+      add("warning", lp + "/group",
+          "group '" + layer.group + "' matches no Group Object; the layer is ungrouped.",
+          "group");
+
+    /* inline style checks */
+    const st = layer.style;
+    if (isObj(st)) {
+      if (typeof st.href === "string" && Array.isArray(st.layers))
+        add("note", lp + "/style",
+            "href plus inline layers: the inline layers patch the referenced style by id, and an override naming an id the style lacks is silently ignored (not checkable without fetching the style).",
+            "style");
+      if (Array.isArray(st.layers)) {
+        st.layers.forEach((sl, i) => {
+          if (isObj(sl) && BOUNDARY_MISSPELLINGS.includes(sl.id))
+            add("warning", lp + "/style/layers/" + i + "/id",
+                "'" + sl.id + "' looks like a misspelling of the reserved id 'cng:label-boundary'; clients locate the boundary by that exact id.",
+                "boundary");
+        });
+      }
+    }
+  });
+
+  /* projection alias */
+  const proj = doc.projection;
+  const projCode = typeof proj === "string" ? proj : (isObj(proj) ? proj.code : undefined);
+  if (projCode === "102100" || projCode === "EPSG:102100")
+    add("note", typeof proj === "string" ? "/projection" : "/projection/code",
+        "102100 is Esri's Web Mercator code and MUST be read as EPSG:3857.", "projection");
+
+  /* bbox sanity */
+  const checkBbox = (b, path) => {
+    if (!Array.isArray(b)) return;
+    if (b.length !== 4 && b.length !== 6) {
+      add("error", path, "bbox must have 4 or 6 numbers.", "map");
+      return;
+    }
+    if (!b.every(n => typeof n === "number")) return;
+    const [lonW, lonE] = b.length === 4 ? [b[0], b[2]] : [b[0], b[3]];
+    const [latS, latN] = b.length === 4 ? [b[1], b[3]] : [b[1], b[4]];
+    if (Math.abs(lonW) > 180 || Math.abs(lonE) > 180)
+      add("warning", path, "longitude out of range (±180).", "map");
+    if (Math.abs(latS) > 90 || Math.abs(latN) > 90)
+      add("warning", path, "latitude out of range (±90).", "map");
+    if (lonW > lonE && Math.abs(lonW) <= 180 && Math.abs(lonE) <= 180)
+      add("note", path, "west > east: read as crossing the antimeridian.", "map");
+  };
+  if (isObj(doc.view)) checkBbox(doc.view.bbox, "/view/bbox");
+  if (isObj(doc.extent)) checkBbox(doc.extent.bbox, "/extent/bbox");
+  eachLayer(doc, (l, lp) => checkBbox(l.bbox, lp + "/bbox"));
+  eachSource(doc, (s, sp) => checkBbox(s.bounds, sp + "/bounds"));
+
+  /* hrefs: relative templates and credential-shaped query params */
+  eachHref(doc, (u, p) => {
+    if (u.startsWith("data:")) return;
+    if (/\{[zxys]\}/.test(u) && isRelative(u))
+      add("note", p,
+          "relative URL template: clients resolve it as a URL and then restore the braces (percent-encoding breaks the template). Publishers SHOULD use absolute templates.",
+          "general");
+    const q = u.split("?")[1];
+    if (q) {
+      for (const pair of q.split("&")) {
+        const name = pair.split("=")[0].toLowerCase();
+        if (CRED_PARAMS.includes(name))
+          add("warning", p,
+              "credential-shaped query parameter '" + pair.split("=")[0] + "': a map document MUST NOT embed credentials; declare the need with auth and let the client supply the secret.",
+              "credentials");
+      }
+    }
+  });
+
+  /* group cycles via parent */
+  if (Array.isArray(doc.groups)) {
+    const parent = new Map();
+    doc.groups.forEach(g => { if (isObj(g) && typeof g.id === "string") parent.set(g.id, g.parent); });
+    const state = new Map(); // id -> 1 visiting, 2 done
+    const inCycle = new Set();
+    const visit = (id, trail) => {
+      if (state.get(id) === 2) return;
+      if (state.get(id) === 1) { trail.slice(trail.indexOf(id)).forEach(x => inCycle.add(x)); return; }
+      state.set(id, 1); trail.push(id);
+      const p = parent.get(id);
+      if (typeof p === "string" && parent.has(p)) visit(p, trail);
+      trail.pop(); state.set(id, 2);
+    };
+    for (const id of parent.keys()) visit(id, []);
+    doc.groups.forEach((g, i) => {
+      if (isObj(g) && inCycle.has(g.id))
+        add("error", "/groups/" + i,
+            "group '" + g.id + "' is in a parent cycle; a cycle makes the document invalid, and clients MUST NOT follow it.",
+            "group");
+    });
+  }
+
+  /* thumbnail data URI size */
+  if (typeof doc.thumbnail === "string" && doc.thumbnail.startsWith("data:")) {
+    const b64 = doc.thumbnail.split(",")[1] || "";
+    const bytes = doc.thumbnail.includes(";base64,")
+      ? Math.floor(b64.length * 3 / 4) : b64.length;
+    if (bytes > 8192)
+      add("warning", "/thumbnail",
+          "data-URI thumbnail is ~" + Math.round(bytes / 1024) + " kB; it SHOULD be at most 8 kB. Prefer a sibling image file.",
+          "map");
+  }
+
+  return out;
+}
+
+/* ---------- UI ---------- */
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function render(findings, parseError) {
+  const summary = $("summary"), results = $("results");
+  results.innerHTML = "";
+  if (parseError) {
+    summary.className = "err";
+    summary.textContent = "Not JSON: " + parseError;
+    return;
+  }
+  const groups = [
+    ["error", "Errors"], ["warning", "Warnings"], ["note", "Notes"]
+  ];
+  const counts = { error: 0, warning: 0, note: 0 };
+  findings.forEach(f => counts[f.sev]++);
+
+  if (counts.error) {
+    summary.className = "err";
+    summary.textContent = "Invalid — " + counts.error + " error" + (counts.error > 1 ? "s" : "") +
+      (counts.warning ? ", " + counts.warning + " warning" + (counts.warning > 1 ? "s" : "") : "");
+  } else if (counts.warning) {
+    summary.className = "warn";
+    summary.textContent = "Valid, with " + counts.warning + " warning" + (counts.warning > 1 ? "s" : "");
+  } else if (counts.note) {
+    summary.className = "note";
+    summary.textContent = "Valid — " + counts.note + " note" + (counts.note > 1 ? "s" : "");
+  } else {
+    summary.className = "ok";
+    summary.textContent = "Valid";
+  }
+
+  for (const [sev, label] of groups) {
+    const items = findings.filter(f => f.sev === sev);
+    if (!items.length) continue;
+    const g = document.createElement("div");
+    g.className = "group";
+    g.innerHTML = "<h2>" + label + ' <span class="count">(' + items.length + ")</span></h2>";
+    for (const f of items) {
+      const d = document.createElement("div");
+      d.className = "finding " + sev;
+      const ref = f.ref
+        ? ' <span class="ref">— <a href="' + SPEC + f.ref[1] + '">' + esc(f.ref[0]) + "</a></span>"
+        : "";
+      d.innerHTML = '<span class="path">' + esc(f.path || "(root)") + "</span><br>" +
+        esc(f.msg) + ref;
+      g.appendChild(d);
+    }
+    results.appendChild(g);
+  }
+}
+
+async function validateText(text) {
+  let doc;
+  try { doc = JSON.parse(text); }
+  catch (e) { render([], e.message); return; }
+
+  const findings = [];
+  try {
+    const validate = await getValidator();
+    if (!validate(doc)) {
+      for (const err of validate.errors || []) {
+        if (err.keyword === "if") continue; // noise beside the real then-error
+        findings.push({
+          sev: "error",
+          path: err.instancePath || "(root)",
+          msg: "schema: " + err.message +
+            (err.keyword === "additionalProperties" && err.params.additionalProperty
+              ? " ('" + err.params.additionalProperty + "')" : ""),
+          ref: null
+        });
+      }
+    }
+  } catch (e) {
+    findings.push({ sev: "error", path: "(root)",
+      msg: "schema check unavailable: " + e.message, ref: null });
+  }
+  findings.push(...lint(doc));
+  render(findings, null);
+}
+
+$("validate").addEventListener("click", () => validateText($("doc").value));
+$("clear").addEventListener("click", () => {
+  $("doc").value = ""; $("url").value = "";
+  $("summary").className = "";
+  $("results").innerHTML = "";
+});
+
+async function loadUrl(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const text = await res.text();
+    $("doc").value = text;
+    await validateText(text);
+  } catch (e) {
+    render([], "fetch failed: " + e.message);
+  }
+}
+$("load").addEventListener("click", () => {
+  const u = $("url").value.trim();
+  if (u) loadUrl(u);
+});
+$("url").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); $("load").click(); }
+});
+
+/* drag-drop */
+const ta = $("doc");
+ta.addEventListener("dragover", (e) => { e.preventDefault(); ta.classList.add("dragover"); });
+ta.addEventListener("dragleave", () => ta.classList.remove("dragover"));
+ta.addEventListener("drop", (e) => {
+  e.preventDefault(); ta.classList.remove("dragover");
+  const file = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (!file) return;
+  file.text().then(text => { ta.value = text; validateText(text); });
+});
+
+/* samples */
+const sampleHost = $("sampleButtons");
+for (const name of SAMPLES) {
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.addEventListener("click", () => {
+    const u = "../samples/" + name + ".map.json";
+    $("url").value = new URL(u, location.href).href;
+    loadUrl(u);
+  });
+  sampleHost.appendChild(b);
+}
+</script>
+</body>
+</html>

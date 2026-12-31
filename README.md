@@ -7,6 +7,7 @@
   media type may be registered if the spec graduates
 - **File suffix:** `.map.json`
 - **JSON Schema:** [json-schema/schema.json](json-schema/schema.json)
+- **Validator:** [validator/](validator/) — schema plus lint rules, in the browser
 - **Status:** Draft for discussion
 
 A **map document** describes an ordered set of layers over a basemap,
