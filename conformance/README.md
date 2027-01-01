@@ -78,7 +78,7 @@ never exercised.
 | `limit-enforcing-clients` | it constrains navigation from `extent` |
 | `legacy-alias-clients` | it reads 0.1.0's `extent.minzoom`/`maxzoom` as a legacy alias (a MAY) |
 | `header-reading-clients` | it reads a source's own header and cross-checks `data_type` |
-| `display-only-clients` | `projection` governs display and nothing else, per [Projection Object](../README.md#projection-object) |
+| `display-only-clients` | `projection` governs display and nothing else, per [Projection Object](../extensions/projections/README.md#projection-object) |
 | `validating-clients` | it reports document-level validity, not just render outcomes |
 | `non-wms-clients` | it has no native WMS path |
 
@@ -187,8 +187,8 @@ case asserts one.
 
 **The enforce-or-report rule.** Constraining navigation is a SHOULD. A
 client that does not must report a map-level `approximated` naming the
-extent, per [Interaction](../README.md#interaction-object) and
-[Projection](../README.md#projection-object). Such a client declares no
+extent, per [Interaction](../extensions/controls/README.md#interaction-object) and
+[Projection](../extensions/projections/README.md#projection-object). Such a client declares no
 `limit-enforcing-clients` tag, skips the `limits` block, and is held to the
 `map_status` expectation instead. What is not conforming is silently
 ignoring the field.
@@ -213,7 +213,7 @@ are the same.
 
 **Resolving `style_layer`.** Clients namespace style-layer ids freely — the
 spec mandates a namespace for a
-[`maplibre-style` overlay](../README.md#maplibre-style-as-an-overlay) and
+[`maplibre-style` overlay](../extensions/styles/README.md#maplibre-style-as-an-overlay) and
 leaves the rest open. A token `T` matches a style layer whose id is `T`, or
 whose id **ends with** a separator followed by `T`, where a separator is one
 of `:` `/` `-` `_`. Suffix matching only: `default-fill` therefore does not
@@ -232,7 +232,7 @@ its runner — fixtures are not edited to match a client.
 
 "The URL the client resolved" is the tile template or file URL the client
 would request, after absolutization and after
-[alternate choice](../README.md#alternate-deliveries). These checks carry
+[alternate choice](../extensions/alternates/README.md). These checks carry
 the brace-preservation rule (`%7B` must not appear) and prove which delivery
 was chosen without fetching anything.
 

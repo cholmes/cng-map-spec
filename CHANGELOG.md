@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+### Restructure: a small core and official extensions
+
+The README is now the core alone: the map document, its layers,
+sources, camera, ordering, and the loss-reporting rules. Everything
+else moved to **official extensions**, each a standalone document under
+[extensions/](extensions/), on the STAC model of a tight core with an
+ecosystem around it. No field changed its name, shape or meaning, so
+`map_version` stays `0.1.0`; what changed is where each is specified
+and that documents SHOULD (exporters MUST) declare the official
+extensions they use in `extensions`.
+
+- New official extensions, text moved from the core:
+  [styles](extensions/styles) (the Style Object, merge patch, binding
+  and merge rules, Layer Style profile, core style profile,
+  `style_spec`), [legends](extensions/legends),
+  [popups](extensions/popups) (now owns `popup`/`tooltip`/`highlight`
+  plus the former `popups:` rich fields),
+  [groups](extensions/groups), [projections](extensions/projections)
+  (`projection` and the source `crs` hint),
+  [provenance](extensions/provenance) (the Provenance Object,
+  `derived_from`/`uses`, fork rules),
+  [alternates](extensions/alternates) (`alternates`, `purpose`,
+  choice/failover, discovery), and
+  [ogc-services](extensions/ogc-services) (the `wms` and `wmts` source
+  types; the core's "no capabilities document" promise now holds
+  without exception). [controls](extensions/controls) gains the
+  `interaction` object, moved from the core.
+- The extension mechanism now distinguishes **official extensions**,
+  which may own unprefixed field names (reserved by the core) and add
+  source types, from **vendor extensions**, which use a prefix and may
+  not touch the source union.
+- Nearly all rationale prose moved out of the spec into
+  [docs/rationale.md](docs/rationale.md), which opens with the method,
+  the formats surveyed and the implementations built, and closes with a
+  per-implementation appendix.
+
 ### Answers to the QGIS plugin's open questions (§15–18 and leftovers)
 
 `qgis-cng-map/docs/spec-feedback.md` is the fourth implementation report
@@ -10,7 +46,7 @@ and portrayal are separate steps. Its four new sections and two of its
 smaller items are now settled in the text; no field changed, so
 `map_version` stays `0.1.0`.
 
-- **Binding fallback is decided** ([Style Object](README.md#style-object)).
+- **Binding fallback is decided** ([Style Object](extensions/styles/README.md#style-object)).
   Under a `source_layers` restriction, a style layer that names no
   `source-layer` **at all** is kept — the restriction says which of the
   data's layers are in play, not that a style layer must name one, and
@@ -56,7 +92,7 @@ smaller items are now settled in the text; no field changed, so
   ([View Object](README.md#view-object)). A client deriving its legend
   from its own symbology SHOULD show an authored legend it cannot
   reconcile, or report the layer `approximated`, and MUST NOT silently
-  substitute its own ([Legend Object](README.md#legend-object)).
+  substitute its own ([Legend Object](extensions/legends/README.md#legend-object)).
 
 The suite's `default-portrayal-tiled-skipped` case now carries one
 expectation per renderer family, under the new

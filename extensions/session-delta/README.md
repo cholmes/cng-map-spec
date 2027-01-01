@@ -1,7 +1,7 @@
 # Session delta extension
 
 - **Title:** Session delta
-- **Identifier:** `https://cholmes.github.io/cng-map-spec/extensions/session-delta/v0.1.0/schema.json`
+- **Identifier:** `https://cholmes.github.io/cng-map-spec/extensions/session-delta/schema.json`
 - **Field prefix:** none — this extension defines a URL fragment, not document fields
 - **Scope:** The URL of a map document
 - **Status:** `draft extension`

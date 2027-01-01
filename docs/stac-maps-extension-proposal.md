@@ -12,7 +12,7 @@ conceded the standalone case in #8 — "if we get a real case for maps that
 do not belong to one STAC object... the same object can become a
 standalone document, with URLs in place of keys" — but deferred designing
 it until a concrete cross-catalog use case existed. I think the maps
-catalog / map-creator / remix pattern (a "maps tree" beside a data
+catalog / map-creator pattern (a "maps tree" beside a data
 catalog, where people compose, fork, and save map documents independent
 of any one STAC object) is that use case, and cng-map-spec is what it
 looks like built out: **one object model, two reference modes.**
@@ -32,6 +32,16 @@ This proposal is the field-by-field version of that claim: where the
 extension's shape survives untouched, where it needs a rename, and where
 a real conversion (not just a rename) is required.
 
+One structural note up front: cng-map-spec is now a **small core plus
+official extensions**, on the STAC model — styling, legends, popups,
+groups, projections, provenance, alternate deliveries and OGC services
+are each their own extension document, and the core is only the map
+itself (layers, sources, order, camera, loss reporting). So "reconcile
+with cng-map" means reconciling with that core, which is a much smaller
+surface than this proposal's first draft faced, and each extension can
+be taken or left independently — the same scope discipline the
+extension's own maintainers have argued for.
+
 ## Field mapping: Map Object
 
 | Extension field | cng-map equivalent | Notes |
@@ -40,7 +50,7 @@ a real conversion (not just a rename) is required.
 | `title` | `title` | Same. |
 | `description` | `description` | Same. |
 | `roles` (`default`) | *reserved* | cng-map's README explicitly reserves `roles` for the extension's own meaning and defines nothing under that name in v0.1. |
-| `proj:code` | `projection` | Rename; cng-map takes a bare authority-code string (`"EPSG:3857"`) rather than going through the projection extension's field trio. |
+| `proj:code` | `projection` (cng-map's projections extension) | Rename; cng-map takes a bare authority-code string (`"EPSG:3857"`) rather than going through the projection extension's field trio, and keeps the whole field in its own projections extension (the core is Web Mercator). |
 | `proj:wkt2` / `proj:projjson` | — (no equivalent) | **Lossy.** A document whose projection is only expressible as WKT2/PROJJSON has nothing to convert to in cng-map v0.1; it's dropped. This is real, not an oversight — flagged in both docs. |
 | `bbox` | `extent.bbox` (closest) | Not a full equivalent: the extension's `bbox` is the *only* spatial field on the Map Object, while cng-map splits `view` (opening camera: center/zoom/bearing/pitch) from `extent` (navigation bounds: bbox/minzoom/maxzoom). Converting inline → standalone with no `view` falls back to cng-map's default (fit `extent.bbox`), so nothing breaks, but `center`/`zoom`/`bearing`/`pitch` have no source to come from going the other direction. |
 | `dimensions` | *reserved* | Same treatment as `roles` — reserved, not defined, pending real alignment. |
@@ -57,7 +67,7 @@ a real conversion (not just a rename) is required.
 | `visible` | `visible` | Same. |
 | `min_resolution` / `max_resolution` | `maxzoom` / `minzoom` | **Conversion, not rename** — see formula below. Note the pairing is flipped: resolution shrinks as zoom grows, so the extension's *finest* bound (`min_resolution`) maps to cng-map's *upper* zoom bound (`maxzoom`), and its *coarsest* bound (`max_resolution`) maps to the *lower* zoom bound (`minzoom`). |
 | — | `id` (**REQUIRED** in cng-map) | The extension has no per-layer id — layers are positional. cng-map requires one (used for style-layer namespacing, `group`, and `popup` wiring). This is a real gap for inline-mode conversion; see Open Questions. |
-| — | `attribution`, `bbox`, `provenance`, `slot`, `group`, `popup`, `legend` | Net-new in cng-map's core Layer Object; the extension has none of these today. See "What stays extension-only" below for which of these are worth pulling in by reference vs. leaving alone. |
+| — | `attribution`, `bbox`, `slot` (core); `provenance`, `group`, `popup`, `legend` (official extensions) | Net-new in cng-map; the extension has none of these today. Only the first three live in cng-map's core — the rest are each a separate cng-map extension, so pulling one in by reference doesn't drag the others along. See "What stays extension-only" below. |
 
 ### Resolution ↔ zoom, both directions
 
@@ -129,8 +139,10 @@ Concretely, that means:
   merges, this part of the two specs needs no conversion rule at all.
 
 What this *doesn't* mean: pulling `groups`/`legend`/`popup`/`slot`/
-`alternates`/`thumbnail` into the extension's schema today. See the next
-section for why I'd hold off.
+`alternates`/`thumbnail` into the extension's schema today. cng-map
+itself now keeps groups, legends, popups and alternates out of its own
+core, as official extensions, so the hold-off is structural on both
+sides. See the next section for why.
 
 ## A pointer from the inline map to its standalone equivalent
 

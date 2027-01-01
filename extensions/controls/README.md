@@ -1,34 +1,63 @@
-# Controls extension (stub)
+# Controls extension
 
 - **Title:** Controls
-- **Identifier:** `https://cholmes.github.io/cng-map-spec/extensions/controls/v0.1.0/schema.json`
-- **Field prefix:** `controls:`
-- **Scope:** Map
-- **Status:** `draft extension` — stub, nothing here is normative
+- **Identifier:** `https://cholmes.github.io/cng-map-spec/extensions/controls/schema.json`
+- **Field prefix:** `controls:` for chrome; also defines the reserved `interaction` (Map) field
+- **Scope:** Map Object
+- **Status:** `official extension`, draft (the chrome part is a stub and non-normative)
 - **JSON Schema:** not yet published
 
-This extension will cover application chrome: which UI controls a viewer
-puts around the map — zoom buttons, scale bar, north arrow, geolocate,
-fullscreen, attribution placement, a layer switcher, a legend panel,
-export and measurement tools.
+How the reader's input moves the camera, and which UI controls a viewer
+puts around the map. The first half is normative; the second is a stub.
+
+## Interaction
+
+### Map Object
+
+| Field       | Type                                        | Description |
+| ----------- | ------------------------------------------- | ----------- |
+| interaction | [Interaction Object](#interaction-object) | Which input gestures move the camera. |
+
+### Interaction Object
+
+Every field is a boolean and every default is `true`.
+
+| Field        | Description |
+| ------------ | ----------- |
+| scroll_zoom  | The scroll wheel (or trackpad) zooms. |
+| drag_pan     | Dragging pans. |
+| drag_rotate  | Dragging with the secondary button (or modifier) changes `bearing` and `pitch`. |
+| touch_zoom   | Pinch zooms. |
+| touch_rotate | Two-finger twist rotates. |
+| keyboard     | Arrow and `+`/`-` keys move the camera. |
+
+`scroll_zoom` is the field that earns the object: scroll capture is the
+bug every embedder of a map hits, and the author of an embedded map is
+the one who knows whether the page scrolls or the map does. A client
+honouring embedding SHOULD respect these fields; one that cannot MAY
+ignore them, reporting `approximated` at map level. A client without
+this extension ignores `interaction` entirely (the unknown-fields rule)
+and offers its own gestures, which is the same map with different
+manners.
+
+## Chrome (stub)
+
+This part will cover application chrome: which UI controls a viewer
+puts around the map, such as zoom buttons, scale bar, north arrow,
+geolocate, fullscreen, attribution placement, a layer switcher, a
+legend panel, export and measurement tools.
 
 It exists as an extension because every portal format carries controls
-in the same file as the layers — Origo's 24, Masterportal's 30-plus,
-EOX, map0 — so a `.map.json` opened in Masterportal would have no tools
+in the same file as the layers (Origo's 24, Masterportal's 30-plus,
+EOX, map0), so a `.map.json` opened in Masterportal would have no tools
 at all, and that is a real cost. It is nonetheless out of the core
 because controls are chrome, not map: they describe the application
 around the document rather than what is drawn, they differ per client in
 ways no enum survives, and the road that starts with "a toggle for the
 scale bar" ends at ArcGIS's `formSignatureInput`. A document should
 reopen as the same map in a viewer that offers an entirely different set
-of buttons.
-
-The sibling decision split the question. **`interaction` is in the
-core** — six booleans about how the reader moves the camera (`drag_pan`,
-`scroll_zoom` and the rest), which is the same subject as `view` and
-`extent`, and `scroll_zoom` alone justifies the field because scroll
-capture is a bug every embedder hits. **`controls` stays here**, because
-a button is not a gesture.
+of buttons. A gesture is not a button, which is why `interaction` above
+is normative while this part waits.
 
 Sketch only, to show the intended shape (**non-normative**, field names
 not fixed):
