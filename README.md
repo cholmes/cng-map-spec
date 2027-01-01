@@ -1,14 +1,14 @@
 # Cloud-Native Map Specification
 
 - **Title:** Cloud-Native Map
-- **Version:** 0.1.0 (strawman — see [Known gaps](#known-gaps))
+- **Version:** 0.1.0 (strawman; see [Known gaps](#known-gaps))
 - **Media type:** `application/json` (optionally with
   `profile="https://cholmes.github.io/cng-map-spec/v0.1.0"`); a dedicated
   media type may be registered if the spec graduates
 - **File suffix:** `.map.json`
 - **JSON Schema:** [json-schema/schema.json](json-schema/schema.json)
-- **Validator:** [validator/](validator/) — schema plus lint rules, in the browser
-- **Conformance suite:** [conformance/](conformance/) — fixture documents
+- **Validator:** [validator/](validator/), schema plus lint rules, in the browser
+- **Conformance suite:** [conformance/](conformance/), fixture documents
   paired with the behaviour a client must produce, for the rules no schema
   can check
 - **Status:** Draft for discussion
@@ -16,27 +16,20 @@
 A **map document** describes an ordered set of layers over a basemap,
 with styling, an opening view, metadata, and provenance. It is a single
 JSON file that is **resolvable from the document alone**: every reference
-is a direct URL — no catalog lookup, no registry of service profiles, no
-capabilities document, and no second specification to implement. (One
-exception, acknowledged rather than hidden: a [`wmts`](#wmts) source
-needs its capabilities document unless the publisher supplies a
-`template`.)
+is a direct URL. There is no catalog lookup, no registry of service
+profiles, no capabilities document, and no second specification to
+implement.
 
-It is what [OGC Web Map Context](https://www.ogc.org/standards/wmc/) and
-[OWS Context](https://www.ogc.org/standards/owc/) aimed at, rebuilt for
-the cloud-native geospatial stack: layers point directly at
+It is what [OWS Context](https://www.ogc.org/standards/owc/) aimed at,
+rebuilt for the cloud-native geospatial stack: layers point directly at
 [COG](https://cogeo.org), [PMTiles](https://protomaps.com/docs/pmtiles),
 [GeoParquet](https://geoparquet.org), FlatGeobuf, GeoJSON, TileJSON and
 tile/image services; drawing rules are
 [MapLibre style](https://maplibre.org/maplibre-style-spec/) JSON,
-unmodified.
-
-Maps are meant to be **shared and remixed**: a map records which map it
-was forked from and which datasets it uses, and a collection of maps is
-published as an ordinary [STAC](https://stacspec.org) catalog beside the
-data catalog — same crawlers, same browsers (the
-[GeoNode](https://geonode.org) pattern, where maps and datasets are peer
-resources with clone/uses lineage).
+unmodified. A map records which map it was forked from and which
+datasets it uses, and a collection of maps is published as an ordinary
+[STAC](https://stacspec.org) catalog beside the data catalog, with the
+same crawlers and the same browsers.
 
 ## Relationship to STAC
 
@@ -49,7 +42,7 @@ This spec is independent of STAC but designed to compose with it:
    role `map` (see [Best practice: a maps catalog](#best-practice-a-maps-catalog)).
 3. **Inlining**: the same Map and Layer objects can be embedded in a STAC
    Catalog/Collection/Item with document-local references (`asset`,
-   `link`, `render` keys) in place of `source.href` — which is what the
+   `link`, `render` keys) in place of `source.href`, which is what the
    [stac-extensions/maps](https://github.com/stac-extensions/maps)
    extension does. That extension is best understood as the *inline
    profile* of this spec; see [Inline profile](#inline-profile-stac).
@@ -63,43 +56,14 @@ This spec is independent of STAC but designed to compose with it:
   ignoring fields it does not know. (During `0.x`, minor versions play
   the major-version role.)
 - **Relative references** (`source.href`, `style.href`,
-  `provenance.href`, link `href`s, legend image `href`s, and
-  **`thumbnail`**) resolve against the map's `self` link if present,
-  otherwise against the URL the document was retrieved from. Clients that
-  fork or re-save a map to a new location MUST absolutize all relative
-  references first. A document shared without a retrieval URL (a local
-  file, a document packed into a link) has no base: such documents MUST
-  use absolute references, and editors MUST absolutize when exporting or
-  sharing them.
-  - **`thumbnail` is named explicitly** because it is the one reference
-    that is not under an `href` key. The obvious absolutizer walks `href`
-    keys and silently leaves a relative thumbnail broken; this bit at
-    least one implementation. Skip `data:` URIs.
-  - **One carve-out: a sidecar the exporter writes itself.** An exporter
-    MAY leave `thumbnail` relative when it writes the image beside the
-    document in the same act (`document.map.json` +
-    `document.thumbnail.webp` saved or downloaded together) — a client
-    download produced exactly this pair and it resolves. The pair MUST
-    then travel together: move or re-host either alone and the reference
-    breaks, so an exporter that cannot guarantee the sibling SHOULD
-    absolutize instead.
-  - **URL templates are carved out.** An `xyz` `href` containing `{z}`,
-    `{x}`, `{y}` or `{s}` is a template, not a URL. If it is relative, a
-    client resolves it as a URL and then **restores the braces** —
-    percent-encoding them, as a URL parser will, breaks the template.
-    An absolute template passes through untouched. Publishers SHOULD use
-    absolute templates and avoid the problem; the same applies to a
-    `wmts` `template`.
-- **Forks drop the thumbnail.** A fork inherits `thumbnail` from its
-  parent, so until it is saved its card shows a picture of a map that no
-  longer exists — including layers the forker removed. A client that
-  forks a map SHOULD drop `thumbnail` or regenerate it, and MUST NOT
-  carry it over as the fork's own.
-- **Forks record the parent.** A client that forks a map SHOULD write a
-  [`derived_from`](#link-object) link to the parent document whenever the
-  parent's URL is known — which it is in the ordinary case, because the
-  document was opened from one. Lineage is cheap to write at the moment
-  of the fork and unrecoverable afterwards.
+  `provenance.href`, link `href`s, legend image `href`s, and `thumbnail`)
+  resolve against the map's `self` link if present, otherwise against
+  the URL the document was retrieved from. A document with no retrieval
+  URL (a local file, a document packed into a link) has no base and MUST
+  use absolute references. Clients that fork or re-save a map to a new
+  location MUST absolutize all relative references first. See
+  [Resolving references](#resolving-references) for the cases that have
+  bitten implementations.
 - **Unsupported source types**: a client that does not support a source
   type SHOULD skip the layer and inform the user, and MUST NOT fail the
   whole map.
@@ -134,7 +98,7 @@ The root of a map document.
 | extensions  | \[string]                         | JSON Schema URIs of the [extensions](#extensions) this document uses. |
 
 **Reserved names.** `bookmarks`, `time` and `active_layer` are reserved
-at the root and **undefined in 0.1** — a conforming document MUST NOT use
+at the root and **undefined in 0.1**: a conforming document MUST NOT use
 them, and a client MUST NOT assign them a meaning of its own. They are
 reserved for the same reason `dimensions` is (see
 [Inline profile](#inline-profile-stac)): each is a thing six or seven
@@ -143,14 +107,14 @@ peer formats already carry under a different spelling (ArcGIS
 `viewpoints[]`, QGIS Map Themes; `quac:active_collection`, GeoLibre
 `selectedLayerId`), and reserving one word now is cheaper than
 reconciling three later. `bookmarks` will be defined in 0.2 as a list of
-named views — the view primitive, not an authored narrative tour.
+named views: the view primitive, not an authored narrative tour.
 
 **The `layers` array runs bottom to top; a layer switcher conventionally
 displays it top-first.** Two implementations read the array in opposite
 directions before this was said plainly, so: the *render* order is
 `layers` as written (first = bottom), and the *switcher* order is its
-reverse (last = first row). Everything else keyed on order — the
-exclusive-group tie-break, slot insertion — follows the render order.
+reverse (last = first row). Everything else keyed on order (the
+exclusive-group tie-break, slot insertion) follows the render order.
 
 3D terrain, sky and fog are out of scope for v0.1 (a `maplibre-style`
 basemap's own terrain is ignored, see [Style Object](#style-object));
@@ -177,7 +141,7 @@ write without knowing the reader's window, which is why **`bbox` wins
 when both are present**: a document carrying both is one an editor
 re-saved, and the box is the authored intent. `bearing` and `pitch` apply
 to either form. The same box in `extent.bbox` is a navigation limit, not
-an opening view — they are different fields on purpose.
+an opening view; they are different fields on purpose.
 
 ### Extent Object
 
@@ -214,14 +178,14 @@ default is `true`.
 | keyboard     | Arrow and `+`/`-` keys move the camera. |
 
 `interaction` is in the core because it is the same subject as `view`
-and `extent` — how the reader moves the camera — and because
+and `extent` (how the reader moves the camera), and because
 `scroll_zoom` alone earns it: scroll capture is the bug every embedder
 of a map hits, and the author of an embedded map is the one who knows
 whether the page scrolls or the map does. A client honouring embedding
 SHOULD respect these fields; one that cannot MAY ignore them, reporting
 `approximated` at [map level](#layer-status).
 
-Application chrome — which buttons and panels a viewer draws — is
+Application chrome (which buttons and panels a viewer draws) is
 deliberately **not** in the core; see
 [extensions/controls](extensions/controls).
 
@@ -257,7 +221,7 @@ document was honoured.
 One layer: exactly one source, optional style and presentation fields.
 The `basemap` uses the same object (`slot`, `group`, `popup`,
 `highlight` and `minzoom`/`maxzoom` are ignored on the basemap;
-`tooltip` is honoured — a name on hover over basemap features costs
+`tooltip` is honoured, since a name on hover over basemap features costs
 nothing and is often the only interaction a basemap needs).
 
 | Field       | Type                                | Description |
@@ -299,7 +263,7 @@ expression, clients wrap it in a multiplication.
   `*-opacity` property at all, `color-relief` spells its own differently,
   and new layer types arrive with the style spec. A client that cannot
   apply `opacity` to a given style layer warns and renders it at full
-  opacity — it MUST NOT drop the layer.
+  opacity; it MUST NOT drop the layer.
 - **Whole-layer and per-feature compositing differ visibly.** A renderer
   that composites the layer once shows one translucent shape where two
   features overlap; a renderer that folds opacity into a per-feature
@@ -314,7 +278,7 @@ A client that cannot apply opacity to a whole embedded stylesheet (a
 ### Source Object
 
 A tagged union on `type`. v0.1.0 defines the following types; the set is
-**closed per spec version** — new types arrive by revision, not by
+**closed per spec version**: new types arrive by revision, not by
 registration. (OWS Context's open "offerings" registry is the
 anti-pattern: it put a dispatch table between the document and the first
 pixel.) Closed means a conforming *publisher* writes only these types and
@@ -360,15 +324,15 @@ cannot fetch: a file the author dragged in. It has no `href`.
 
 It exists because in a desktop client *most* layers are local files, so
 without it exporting a real QGIS project writes a document holding a
-fraction of the map the user is looking at — or the client refuses to
+fraction of the map the user is looking at, or the client refuses to
 save its own work. Users expect save-and-reopen to work before they
 publish anything, and 0.1.0's editors-MUST-warn rule asked a desktop
 client to lie or to lose the layer.
 
 - A `local` source is valid in a **working document**: one that stays on
   the machine that wrote it, or in that application's own storage.
-- A **published** document — shared beyond the authoring machine, served
-  at a URL, posted in a link, written to a catalog — MUST NOT contain
+- A **published** document (shared beyond the authoring machine, served
+  at a URL, posted in a link, written to a catalog) MUST NOT contain
   one. Publishing is where "resolvable from the document alone" is a
   promise, and a `local` source is the one source type that breaks it.
   Editors MUST either upload the data and rewrite the source, or refuse
@@ -388,7 +352,7 @@ nothing at all. The publisher knows; a reader should not have to range-read
 a header to find out.
 
 **Precedence.** `data_type` is a declaration, not the truth. The
-archive's or document's own header wins at runtime — a PMTiles
+archive's or document's own header wins at runtime: a PMTiles
 `tile_type`, a TileJSON's `vector_layers`, an OGC tileset's media type.
 A mismatch between the two is a **warning, not an error**: the client
 renders what the data actually is, and says the document is wrong. A
@@ -397,8 +361,8 @@ document for one it cannot.
 
 On `tilejson` (and on `xyz`, where `format` plays this role) the field
 is sharper than a hint: it selects the client's decoding path **before
-any byte arrives** — the TileJSON itself is fetched by the code path
-already picked — so a wrong value typically draws nothing, silently.
+any byte arrives** (the TileJSON itself is fetched by the code path
+already picked), so a wrong value typically draws nothing, silently.
 That is why the field is REQUIRED, and why the archive's or service's
 own metadata wins whenever the client can read it.
 
@@ -412,7 +376,7 @@ cross-checks and reports.
 #### Size
 
 `size` is the total, approximate transfer size of **this** delivery in
-bytes — the whole file for a file source, the whole archive for a
+bytes: the whole file for a file source, the whole archive for a
 `pmtiles` one, and for a service the author's estimate or nothing at all.
 It is a hint, never a contract.
 
@@ -420,7 +384,7 @@ It exists because a 2 GB GeoParquet file and a 2 kB GeoJSON file are the
 same shape in a document until fetched, and every client that reads whole
 files had to invent a ceiling instead (50,000 features in one, 120,000 in
 another). A client SHOULD use it to warn before committing, and MAY
-refuse a delivery over a threshold of its own — reporting the layer as
+refuse a delivery over a threshold of its own, reporting the layer as
 [`skipped`](#layer-status) with the size as the reason.
 
 On `alternates` it does second duty as a cost model: it is the one
@@ -429,7 +393,7 @@ an earlier one (see [Alternate deliveries](#alternate-deliveries)).
 
 #### Source CRS
 
-`crs` is an authority code for the grid the source's own data sits on —
+`crs` is an authority code for the grid the source's own data sits on:
 `"EPSG:28992"` on a Dutch GeoPackage-derived GeoParquet, `"EPSG:32633"`
 on a UTM COG. It is independent of the document's `projection`, which is
 a display choice.
@@ -441,23 +405,23 @@ client that reads a projected source, reprojects it and saves the
 document has nowhere to record what it read, so the next editor loses it.
 And a client that cannot reproject can decide to report the layer
 [`skipped`](#layer-status) *before* fetching the file rather than after
-reading its header — which for the UTM COG case (see
+reading its header, which for the UTM COG case (see
 [Rendering COGs](#rendering-cogs)) is the difference between a fast
 honest skip and a wasted range read.
 
 #### Credentials
 
-**A map document MUST NOT embed credentials** — API keys, access tokens,
-signed URLs, SAS query strings, session cookies — in any field, including
+**A map document MUST NOT embed credentials** (API keys, access tokens,
+signed URLs, SAS query strings, session cookies) in any field, including
 inside an `href`. A map document is a thing made to be shared, forked and
-cataloged; a token in one is a leak the format invited. This is not
-hypothetical: UNDP GeoHub's saved styles embed live Azure SAS tokens in
+cataloged; a token in one is a leak the format invited. UNDP GeoHub's
+saved styles embed live Azure SAS tokens in
 `pmtiles://…?sv=…&sig=…` today, and kepler.gl maintains a
 credential-field denylist precisely because its format never said this.
 
 Clients SHOULD warn when a source URL carries **credential-shaped query
 parameters** (`key`, `api_key`, `apikey`, `token`, `access_token`, `sig`,
-`signature`, `sv`, `se`, `st`, `X-Amz-Signature`, …) — on open, so a
+`signature`, `sv`, `se`, `st`, `X-Amz-Signature`, …): on open, so a
 reader knows a shared document may carry someone's secret, and on save,
 so an editor does not write one. A warning, not a rejection: the list is
 a heuristic and a false positive MUST NOT cost the reader the map.
@@ -475,28 +439,28 @@ source *needs*:
   "auth": { "scheme": "query-param", "name": "api_key" } }
 ```
 
-A client supplies the credential from its own configuration — a user
-setting, an environment variable, a key the embedding application holds
-— and MUST NOT take one from the document. Where it has none, it reports
+A client supplies the credential from its own configuration (a user
+setting, an environment variable, a key the embedding application holds)
+and MUST NOT take one from the document. Where it has none, it reports
 the layer [`skipped`](#layer-status) with the scheme as the reason,
 which is a sentence a reader can act on ("this map needs a MapTiler
 key") rather than a 401 they cannot. Without `auth`, every commercial
 basemap and most real WMTS services are unshareable under the rule
-above, and implementers invent `source.apiKey` — which puts the secret
+above, and implementers invent `source.apiKey`, which puts the secret
 back in the document.
 
 #### ogc-tiles
 
 `href` is the tileset resource, and the template lives in its links:
-clients MUST read the **templated `item` link** — the first `item` link
+clients MUST read the **templated `item` link**, the first `item` link
 whose `href` carries `{tileMatrix}`/`{tileRow}`/`{tileCol}` (or the XYZ
-spelling) — and MUST NOT guess a path from `href`. 0.1.0 named no
+spelling), and MUST NOT guess a path from `href`. 0.1.0 named no
 relation and the one implementation that tried picked `item` by
 inspection.
 
 Rewriting `{tileMatrix}/{tileRow}/{tileCol}` to `{z}/{y}/{x}` and
 handing the result to an XYZ reader is valid **only for
-WebMercatorQuad-like matrix sets** — those whose matrix ids are the zoom
+WebMercatorQuad-like matrix sets**: those whose matrix ids are the zoom
 level and whose rows run north to south. For any other
 `tile_matrix_set`, a client without a real tile-matrix-set
 implementation MAY report the layer [`skipped`](#layer-status) naming
@@ -505,7 +469,7 @@ in the wrong places.
 
 #### wmts
 
-`wmts` is the exception to this spec's opening promise — "no capabilities
+`wmts` is the exception to this spec's opening promise of "no capabilities
 document, and no second specification to implement". A WMTS layer name,
 style and matrix set are not enough to build a tile URL, so `href` is the
 **GetCapabilities URL** and a client must fetch and parse it. That is
@@ -527,7 +491,7 @@ MUST fetch capabilities or report the layer [`skipped`](#layer-status).
 `image/png` and may be refused.
 
 A RESTful WMTS endpoint is also expressible as a plain `xyz` source, and
-`alternates` makes publishing both trivial — which is the recommended
+`alternates` makes publishing both trivial, which is the recommended
 shape for a map that wants to be portable.
 
 #### Alternate deliveries
@@ -535,8 +499,8 @@ shape for a map that wants to be portable.
 The same data is often reachable more than one way: a PMTiles archive on
 object storage and a tile service serving the same tiles as XYZ, or a
 COG and a tiling service that renders it. A Layer still has exactly one
-`source` — the canonical one, which provenance and catalog links refer
-to — and that source MAY list `alternates`.
+`source` (the canonical one, which provenance and catalog links refer
+to), and that source MAY list `alternates`.
 
 Rules:
 
@@ -544,7 +508,7 @@ Rules:
   For vector data: the same features and the same source-layer names,
   so the Layer's `style` and `source_layers` apply to whichever
   delivery is used. For raster data: the same pixels, **or a rendering
-  of them** — a tile service drawing a Zarr store or a COG is a valid
+  of them**. A tile service drawing a Zarr store or a COG is a valid
   alternate even though it serves finished pixels rather than the
   data. Such an entry SHOULD declare `purpose: "rendered"`, which is
   what tells a client it is looking at a picture of the data rather than
@@ -558,7 +522,7 @@ Rules:
   A client otherwise guesses, and a wrong guess draws nothing.
 - **Style binding keys on the chosen delivery.** `data_type` and
   `source_layers` are read from the delivery the client actually renders,
-  not from the canonical source — an alternate can add a `source_layers`
+  not from the canonical source: an alternate can add a `source_layers`
   the canonical source never had (a `geoparquet` with a `pmtiles`
   alternate), or flip which code path draws the layer.
 - Entries SHOULD carry [`size`](#size). It is the only ground a document
@@ -581,7 +545,7 @@ Rules:
   Entries are ordered by author preference, but order alone cannot
   distinguish "faster", "the only one this environment reads" and
   "a cheaper thing that loses the map", so clients were left scoring by
-  source type — a guess about intent. **Choice SHOULD weigh `purpose`**:
+  source type, a guess about intent. **Choice SHOULD weigh `purpose`**:
   a client SHOULD NOT prefer a `lower-fidelity` or `rendered` entry over
   a `primary` it can read natively unless its own capabilities force it,
   and when it does take one it SHOULD report the layer
@@ -589,31 +553,31 @@ Rules:
   "faster"; these are the cases that change what the reader sees.
 - For raster data whose portrayal lives on the source (e.g. a `cog` with
   render parameters), an alternate SHOULD produce the same visual
-  result — e.g. a tile service that applies those same parameters.
+  result, e.g. a tile service that applies those same parameters.
 - **Choice.** Clients walk the containing source first, then
   `alternates` in order, and pick the delivery to attempt. Choice is a
-  pure function of the document and the client's capabilities — no byte
+  pure function of the document and the client's capabilities: no byte
   is fetched to make it. **"Support" is not binary**: a client SHOULD
   take the first delivery it renders *natively*, skipping ones it could
-  only degrade. Worked example: a vector `pmtiles` source with an `xyz`
-  (`format: "mvt"`) alternate — a desktop client whose only PMTiles path
-  is an untiled feature dump SHOULD take the `xyz` entry, even though it
-  technically "supports" PMTiles. A client MUST render at most one
+  only degrade. Worked example: given a vector `pmtiles` source with an
+  `xyz` (`format: "mvt"`) alternate, a desktop client whose only PMTiles
+  path is an untiled feature dump SHOULD take the `xyz` entry, even
+  though it technically "supports" PMTiles. A client MUST render at most one
   delivery per layer, and SHOULD report when the rendered delivery is
   not the canonical source.
 - **Failover.** When the chosen delivery errors at load time (404,
   CORS, a corrupt archive), a client SHOULD try the next viable
-  delivery. Failover is a separate mechanism from choice — it unwinds a
-  partly-built layer rather than reading a document — and a client MAY
+  delivery. Failover is a separate mechanism from choice (it unwinds a
+  partly-built layer rather than reading a document), and a client MAY
   implement choice without it. A client that does not fail over MUST
   still report the layer [`failed`](#layer-status) with the error, and
   MUST NOT silently drop it.
 - Editors that rewrite a source (e.g. a fork pointing at a copy) MUST
   drop or re-verify `alternates` rather than carry them blindly.
-- Clients MAY *discover* additional deliveries out of band — e.g. by
+- Clients MAY *discover* additional deliveries out of band, e.g. by
   looking a source's `href` up in a tile service's index (such as
   `tiles.portolan-sdi.org`, whose hashed `/lookup/{prefix}.json` shards
-  join a tileset's `source_url` to its tile endpoints) — and treat what
+  join a tileset's `source_url` to its tile endpoints), and treat what
   they find as if it were listed in `alternates`. Discovered deliveries
   rank after the document's own entries; clients SHOULD look up only
   layers they would otherwise skip or degrade (not turn every map into
@@ -623,10 +587,10 @@ Rules:
   `s3://bucket/key` and gateway-URL forms), and clients MAY try the
   spellings they know. A discovered *raster preset* bakes its own
   rendering and so cannot promise the canonical source's render
-  parameters — clients SHOULD treat it as an approximation and say so.
+  parameters: clients SHOULD treat it as an approximation and say so.
   Editors SHOULD write discovered deliveries into `alternates` on save,
   so the next client gets them without the lookup; a written-back entry
-  is a plain Source Object, indistinguishable from an authored one —
+  is a plain Source Object, indistinguishable from an authored one,
   which is why re-verification on edit is a MUST above.
 
 #### Rendering COGs
@@ -634,7 +598,7 @@ Rules:
 Clients SHOULD render `cog` sources client-side; the render parameters
 are **portrayal hints, not a service contract**. A client MAY instead use
 a tiling service that honors the same parameters (e.g. titiler), but the
-document does not name one — a map whose COGs must be served by a
+document does not name one: a map whose COGs must be served by a
 specific tiler is not portable. Note the asymmetry this creates by
 design: a raster layer's portrayal lives in its `source` (render
 parameters), a vector layer's in `style`; editors restyle rasters by
@@ -652,7 +616,7 @@ that cannot honour one of the four MUST report the layer as
 `expression` and any other render-extension field are MAY. A client that
 cannot apply one reports `approximated` (it drew something else) or
 `skipped` (it drew nothing) with the field named.
-`colormap_name` values are **matplotlib colormap names** — that is what
+`colormap_name` values are **matplotlib colormap names**: that is what
 the render extension means and there is no registry of stops.
 Approximations are allowed and expected; a client shipping hand-sampled
 ramps for the common names and substituting one it has for the rest is
@@ -667,7 +631,7 @@ string and never in its fragment. A reader takes `href` as an opaque
 URL to the GeoTIFF; anything appended there is invisible to it.
 
 **CRS.** A COG's CRS is internal to the file, and the document has no
-field for it. Reprojection is not free — some raster stacks refuse it
+field for it. Reprojection is not free: some raster stacks refuse it
 outright, which puts most COGs (UTM ones) out of reach. A client that
 cannot reproject MUST report the layer [`skipped`](#layer-status) with
 the CRS as the reason, rather than drawing it in the wrong place. A
@@ -682,9 +646,9 @@ published data has none. But a stable per-feature id is what makes
 hover and selection work (MapLibre's `feature-state` needs one), what
 `["id"]` reads in an expression, and what lets a reader's selection
 survive a re-save or a round-trip through another client. Publishers
-SHOULD give features stable ids — in the `id` member for GeoJSON and
+SHOULD give features stable ids (in the `id` member for GeoJSON and
 FlatGeobuf, in the feature id for vector tiles, in a column named by the
-data's own metadata for GeoParquet — and SHOULD keep them stable across
+data's own metadata for GeoParquet) and SHOULD keep them stable across
 releases. Clients MUST NOT invent ids that outlive a session: an index
 into whatever arrived first is not an identity, and two clients will
 disagree about it.
@@ -693,7 +657,7 @@ disagree about it.
 
 Optional catalog provenance for a layer. Clients never need it to render;
 it exists for attribution, freshness (re-resolving a moved asset), and
-building the `uses` graph for remixing.
+building the `uses` lineage graph.
 
 | Field | Type   | Description |
 | ----- | ------ | ----------- |
@@ -716,9 +680,9 @@ When both are given, the inline `layers` **patch** the referenced style.
 Merge Patch, with one exception: `layers` merges by each layer's `id`,
 and an override layer whose `id` the referenced style does not contain is
 ignored.** An inline layer therefore merges into the referenced layer of
-the same id property by property — `{"id": "roads", "paint":
+the same id property by property: `{"id": "roads", "paint":
 {"line-color": "#f00"}}` changes the colour and keeps every other paint
-and layout property the publisher wrote — and, per RFC 7396, an explicit
+and layout property the publisher wrote. Per RFC 7396, an explicit
 `null` member deletes the member it names. An inline layer naming an id
 the style lacks is *ignored*, not appended: an override is a statement
 about something that exists, and a publisher who has since removed a
@@ -728,7 +692,7 @@ layer has made a change the override has no standing to undo.
 "Change one colour, keep the publisher's stylesheet and its future
 updates" is the case every editor hit, and replacing the whole layer
 object means the editor must fetch the publisher's style, inline it
-entire, and throw away the reference — which is how a cataloged layer
+entire, and throw away the reference, which is how a cataloged layer
 stops tracking its catalog. These merge semantics are QUAC's,
 deliberately: QUAC *merges* where this spec replaced, and *ignores*
 where it appended.
@@ -738,7 +702,7 @@ interactive catalog clients, and the two are meant to compose rather than
 overlap. This spec owns the **map**: `basemap`, the camera (`view`,
 `extent`, `interaction`), `projection`, `slot`, layer order, and lineage
 (`derived_from`, `uses`, `provenance`). QUAC owns **forms and field
-rules** — how a client collects input about a dataset and what it does
+rules**: how a client collects input about a dataset and what it does
 with it. Where both could plausibly define a field, the one that decides
 a picture is this spec's and the one that decides a control is QUAC's.
 
@@ -750,7 +714,7 @@ referenced style document, **only `layers`, `sprite`, `glyphs` and
 **Binding rules** (which style layers draw the source):
 
 - If the source has named layers (vector tiles), only style layers whose
-  `source-layer` exists in the data apply — tested against the data
+  `source-layer` exists in the data apply, tested against the data
   itself, further restricted by `source_layers` when given.
 - If the source is a single set of features (GeoJSON, GeoParquet,
   FlatGeobuf), `source-layer` is ignored and all style layers that can
@@ -761,16 +725,15 @@ same data. Style-layer `minzoom`/`maxzoom`/`visibility` apply in addition
 to the Layer Object's fields.
 
 **A style's meaning includes the layers it does not contain**: a `line`
-layer with no `fill` layer over polygons is an outline, full stop.
-Clients mapping styles onto single-symbol symbology models MUST NOT
-synthesize drawing rules for geometry kinds the style leaves unstyled —
+layer with no `fill` layer over polygons is an outline. Clients mapping styles onto single-symbol symbology models MUST NOT
+synthesize drawing rules for geometry kinds the style leaves unstyled:
 an outline-only style over polygons MUST NOT gain a fill.
 
 **Bind optimistically.** Testing `source-layer` against the data means
 reading a tile, and a style is built before any tile is fetched. Clients
 MAY bind every style layer before the data arrives and let the ones
 naming a missing `source-layer` draw nothing: a style layer bound to
-a source-layer that is not there is harmless — it is the *unbound* layer
+a source-layer that is not there is harmless; it is the *unbound* layer
 that loses the map. `source_layers`, when present, is **authoritative**:
 a client MUST restrict binding to it without fetching anything, which is
 the whole reason to publish it. 0.1.0 left the fallback unstated and
@@ -779,7 +742,7 @@ implementations split between binding everything and binding nothing.
 **A style layer naming no `source-layer` at all is kept**, even under a
 `source_layers` restriction: the restriction says which of the data's
 layers are in play, not that a style layer must name one, and the
-optimistic rule above governs — an unbound layer is the one that loses
+optimistic rule above governs: an unbound layer is the one that loses
 the map. Clients SHOULD report how many of the stylesheet's layers the
 restriction left unbound, so a reader who sees less than they expected
 learns it was `source_layers` and not the style. Both readings of
@@ -791,9 +754,9 @@ If no `style` is given for a data source, clients use the
 
 #### Style dialect
 
-**The style encoding of this spec is the MapLibre style specification —
+**The style encoding of this spec is the MapLibre style specification,
 [`@maplibre/maplibre-gl-style-spec`](https://github.com/maplibre/maplibre-gl-js/tree/main/src/style-spec)
-(BSD-3-Clause) — and not Mapbox's.** "Mapbox style JSON" and "MapLibre
+(BSD-3-Clause), and not Mapbox's.** "Mapbox style JSON" and "MapLibre
 style JSON" were the same document once and are not now: Mapbox v3's
 `imports`, `fragment`, `lights` and `fog` have no MapLibre equivalent,
 and this spec already argues that `fog` is a Mapbox spelling (MapLibre
@@ -827,7 +790,7 @@ colours. Clients rendering a **feature source** (`geojson`,
 describes, up to their own translation loss. It costs one JSON file and
 removes a class of "why does it look different here" reports: 0.1.0 said
 only "clients use a default portrayal", so two conforming clients
-rendered the same style-less layer in different colours — for exactly the
+rendered the same style-less layer in different colours, for exactly the
 documents most likely to be machine-generated.
 
 For a **tiled vector source** with no `style` and no `source_layers`
@@ -854,7 +817,7 @@ A `maplibre-style` source is usually a basemap, but it is a legal
 overlay, and a whole stylesheet brings its own sources, ids and ordering.
 Clients MUST:
 
-1. **Namespace its sources** under `<layer.id>:` — every source id
+1. **Namespace its sources** under `<layer.id>:`, so every source id
    becomes `<layer.id>:<source-id>`.
 2. **Namespace its layer ids** the same way, `<layer.id>:<style-layer-id>`,
    matching merge rule 1.
@@ -867,7 +830,7 @@ Clients MUST:
 Its `center`, `zoom`, `bearing`, `pitch`, `projection`, `terrain`, `sky`
 and `light` are ignored, as for a basemap; its `glyphs` and `sprite`
 enter the document-wide merge below. A renderer that cannot host a second
-whole stylesheet reports the layer [`skipped`](#layer-status) — this is
+whole stylesheet reports the layer [`skipped`](#layer-status); this is
 architectural, not a bug.
 
 #### Layer Style profile
@@ -878,7 +841,7 @@ publishable next to a dataset (e.g. as a STAC asset with role `style`)
 and bindable to any source holding that data. A conforming layer style:
 
 - contains only `version`, `name`, `metadata`, `layers`, and optionally
-  `sprite`, `glyphs`, `font-faces` — no `sources`, `center`, `zoom`,
+  `sprite`, `glyphs`, `font-faces`, with no `sources`, `center`, `zoom`,
   `bearing`, `pitch`, `projection`, `terrain`, `sky`, `light`;
 - sets `source` on every style layer to the reserved name `data` (the
   binding source is supplied by whatever applies the style, which
@@ -886,7 +849,7 @@ and bindable to any source holding that data. A conforming layer style:
 - keeps `source-layer` where the data has named layers, per the binding
   rules.
 
-Because it is a MapLibre style minus its `sources` — not a dialect —
+Because it is a MapLibre style minus its `sources`, not a dialect,
 MapLibre tools read it once a consumer injects a `data` source (one JSON
 assignment). Note that the strict MapLibre validator requires root
 `sources`, so a profile file alone fails that check; validate the bound
@@ -914,18 +877,18 @@ the two definitions are intended to stay identical.
    assigning each stylesheet's sprite the owning `layer.id` as its sprite
    id and rewriting string-literal `icon-image`/`fill-pattern`/
    `line-pattern` values accordingly. Icon names built from expressions
-   cannot be rewritten — a known limitation; stylesheet authors SHOULD
+   cannot be rewritten, a known limitation; stylesheet authors SHOULD
    use literal names.
    - **The basemap's sprite id is `default`**, MapLibre's reserved
      unprefixed sprite. Once any layer stylesheet contributes a named
      sprite, MapLibre requires every sprite to be named, including the
-     basemap's, and the basemap's own icon names are unprefixed — so
+     basemap's, and the basemap's own icon names are unprefixed, so
      `default` is the only id that leaves them resolvable.
    - MapLibre separates sprite id from icon name with `:`, so a
      `layer.id` containing `:` produces an unresolvable icon name. Layer
      ids SHOULD avoid `:`. A client meeting one in a layer whose
      stylesheet declares a sprite MUST reject the document rather than
-     render it with silently missing icons — a missing icon looks like a
+     render it with silently missing icons: a missing icon looks like a
      data problem and sends the reader hunting in the wrong place.
 
 ### Group Object
@@ -941,8 +904,8 @@ Groups structure the layer switcher only; render order is always the
 `layers` array (members of a group need not be contiguous).
 
 **Groups nest, through `parent`.** `groups` stays a flat array; the tree
-is the `parent` pointers read over it. Depth is unbounded. A cycle — a
-group reachable from itself through `parent` — makes the document
+is the `parent` pointers read over it. Depth is unbounded. A cycle (a
+group reachable from itself through `parent`) makes the document
 **invalid**; clients MUST NOT follow one, and a client that finds one
 SHOULD treat the groups in it as top-level and report at
 [map level](#layer-status) rather than hang.
@@ -954,7 +917,7 @@ spelling) because a dot-path overloads one string with both identity and
 position, so renaming a group rewrites every descendant.
 
 **Depth changes nothing about drawing.** `layers` remains the single
-source of draw order at any tree depth — a group is switcher structure,
+source of draw order at any tree depth: a group is switcher structure,
 never a render unit, and a nested group's members may be scattered
 through `layers` exactly as a top-level group's may. This is the whole
 reason the tree is kept out of `layers`.
@@ -974,7 +937,7 @@ group membership as a second, independent visibility axis.
 
 Legends are **authored content**, not derived from styles: the publisher
 states exactly the entries readers should see. Clients MAY additionally
-derive entries from styles, but a provided legend takes precedence —
+derive entries from styles, but a provided legend takes precedence,
 including where the client drew something else. A client that derives
 its legend from its own symbology and cannot reconcile the two SHOULD
 show the authored legend anyway, or report the layer
@@ -1024,7 +987,7 @@ Symbol types (colors are CSS color strings; lengths are CSS pixels):
 
 What a layer shows about a feature. Two Layer fields carry this shape:
 `popup`, shown on click (or tap), and `tooltip`, shown on hover. A
-layer may have both — the common pattern is a name on hover and the
+layer may have both; the common pattern is a name on hover and the
 details on click. Clients without hover (touch) ignore `tooltip`; the
 popup still works.
 
@@ -1040,14 +1003,14 @@ switch. Clients MAY read the 0.1.0 spelling as a legacy alias
 **`highlight`** is the third interaction field on the Layer, a boolean
 defaulting to `false`: when `true` the client SHOULD indicate the
 feature under the cursor, in whatever way its renderer offers. The
-core deliberately does not say how — there is no `feature-state`
-dependency — but stable feature ids are what make it reliable; see
+core deliberately does not say how (there is no `feature-state`
+dependency), but stable feature ids are what make it reliable; see
 [Feature identity](#feature-identity). A client that cannot indicate
 the feature MUST report the layer [`approximated`](#layer-status).
 
 The core says *what* to show and nothing about presentation or richer
-content — computed labels, docked panels, media, trigger
-customization — which are [extensions/popups](extensions/popups).
+content (computed labels, docked panels, media, trigger
+customization), which are [extensions/popups](extensions/popups).
 
 ### Link Object
 
@@ -1059,17 +1022,54 @@ STAC; `uses` is **coined by this spec**, not IANA-registered):
 | rel            | Meaning |
 | -------------- | ------- |
 | `self`         | Canonical URL of this map document. Also the base for relative references. |
-| `derived_from` | The map document this map was forked/remixed from. Publishers SHOULD set `type` so crawlers don't mistake the target for a STAC Item. |
+| `derived_from` | The map document this map was forked from. Publishers SHOULD set `type` so crawlers don't mistake the target for a STAC Item. |
 | `uses`         | A dataset (STAC Item/Collection or other record) used by this map. Publishers SHOULD include one per distinct `provenance.href`, with `type` set. |
 | `thumbnail`    | A preview image. |
 | `license`      | Full license text. |
 | `describedby`  | A landing/about page for the map. |
 
+## Resolving references
+
+The [general rule](#general-rules) covers the ordinary case. Three cases
+have bitten implementations:
+
+- **`thumbnail` is named explicitly** in the general rule because it is
+  the one reference that is not under an `href` key. The obvious
+  absolutizer walks `href` keys and silently leaves a relative thumbnail
+  broken; this bit at least one implementation. Skip `data:` URIs.
+- **One carve-out: a sidecar the exporter writes itself.** An exporter
+  MAY leave `thumbnail` relative when it writes the image beside the
+  document in the same act (`document.map.json` plus
+  `document.thumbnail.webp` saved or downloaded together), since the pair
+  resolves wherever it lands together. The pair MUST then travel
+  together: move or re-host either alone and the reference breaks, so an
+  exporter that cannot guarantee the sibling SHOULD absolutize instead.
+- **URL templates are carved out.** An `xyz` `href` containing `{z}`,
+  `{x}`, `{y}` or `{s}` is a template, not a URL. If it is relative, a
+  client resolves it as a URL and then **restores the braces**, because
+  percent-encoding them, as a URL parser will, breaks the template. An
+  absolute template passes through untouched. Publishers SHOULD use
+  absolute templates and avoid the problem; the same applies to a `wmts`
+  `template`.
+
+## Forks
+
+- **Forks drop the thumbnail.** A fork inherits `thumbnail` from its
+  parent, so until it is saved its card shows a picture of a map that no
+  longer exists, including layers the forker removed. A client that
+  forks a map SHOULD drop `thumbnail` or regenerate it, and MUST NOT
+  carry it over as the fork's own.
+- **Forks record the parent.** A client that forks a map SHOULD write a
+  [`derived_from`](#link-object) link to the parent document whenever the
+  parent's URL is known, which it is in the ordinary case, because the
+  document was opened from one. Lineage is cheap to write at the moment
+  of the fork and unrecoverable afterwards.
+
 ## Zoom and scale conventions
 
 Every zoom in this spec is a WebMercatorQuad zoom level, regardless of
-`projection`. The conventions differ per field — each matching the thing
-it mirrors — so they are collected here rather than left one table apart.
+`projection`. The conventions differ per field, each matching the thing
+it mirrors, so they are collected here rather than left one table apart.
 
 | Field | Meaning | Bound |
 | ----- | ------- | ----- |
@@ -1091,9 +1091,9 @@ zoom level, which is why the table exists.
 
 One latitude, stated here so a reader of the table sees it: a client
 whose zoom bounds derive from scale denominators MAY treat the Layer's
-exclusive `maxzoom` as **inclusive** — the exclusive bound exists only to
+exclusive `maxzoom` as **inclusive** (the exclusive bound exists only to
 match MapLibre style layers, and a one-level edge is not worth a second
-scale convention — reporting the layer as
+scale convention), reporting the layer as
 [`approximated`](#layer-status). See
 [Zoom, resolution and scale](#zoom-resolution-and-scale).
 
@@ -1117,7 +1117,7 @@ scale_denominator ≈ resolution / 0.00028
 what WMS, WMTS and SLD scale denominators assume, and what QGIS's own
 service code assumes. MapLibre's zoom maths instead assumes a 512 px tile
 at 96 dpi (≈ 0.2646 mm per pixel), so the *same* zoom lands at a slightly
-different apparent scale in a desktop GIS than in a browser — about 6%.
+different apparent scale in a desktop GIS than in a browser, about 6%.
 Clients SHOULD use the OGC pixel when converting to scale denominators
 and SHOULD NOT try to correct for the difference.
 
@@ -1136,14 +1136,14 @@ at the latitude of `view.center` (or the centre of `extent.bbox`), MUST
 treat the resulting bounds as approximate, and SHOULD report the layer as
 [`approximated`](#layer-status) when a reader can notice. A client whose
 scale is **camera-derived** (a desktop GIS recomputing scale every frame
-as the reader pans) MAY instead use a fixed equatorial reference — a
+as the reader pans) MAY instead use a fixed equatorial reference (a
 `cos(latitude)` baked into a layer's bound goes stale as the reader
-moves, which is worse than the error it corrects — and SHOULD report
+moves, which is worse than the error it corrects) and SHOULD report
 affected layers as `approximated`; the `view.center` evaluation is for
-clients that convert once. Such a client
-MAY also treat the exclusive `maxzoom` as inclusive — the exclusive bound
-exists only to match MapLibre style layers, and a one-level edge is not
-worth a second scale convention. Report it the same way.
+clients that convert once. Such a client MAY also treat the exclusive
+`maxzoom` as inclusive, since the exclusive bound exists only to match
+MapLibre style layers and a one-level edge is not worth a second scale
+convention. Report it the same way.
 
 ## Conformance
 
@@ -1160,8 +1160,8 @@ write a converter.
 A **conforming consumer** reads a map document and renders it. It MUST:
 
 - resolve every source type it claims to support, and report every one
-  it does not as [`skipped`](#layer-status) with the type as the reason
-  — never fail the document;
+  it does not as [`skipped`](#layer-status) with the type as the reason,
+  never failing the document;
 - evaluate every stylesheet in the
   [core style profile](#core-style-profile) below, to the letter;
 - honour `layers` order, `visible`, `opacity`, Layer
@@ -1169,13 +1169,13 @@ A **conforming consumer** reads a map document and renders it. It MUST:
 - honour `slot` or report the affected layers per
   [Degraded placement](#degraded-placement);
 - **report every loss**, per layer or at map level, using the
-  [status vocabulary](#layer-status) — an `approximated` with a reason
+  [status vocabulary](#layer-status): an `approximated` with a reason
   is conforming; a silent approximation is not.
 
-The last is the whole of it. A consumer may be unable to do almost
-anything in this list and still conform, provided a reader is told. What
-it may not do is draw something other than the document and call it the
-document.
+The last requirement carries the rest: a consumer may be unable to do
+almost anything in this list and still conform, provided a reader is
+told. What it may not do is draw something other than the document and
+call it the document.
 
 ### Exporter conformance
 
@@ -1186,16 +1186,16 @@ MUST:
   REQUIRED field present and every reference absolutized;
 - write no credentials (see [Credentials](#credentials)) and no `local`
   source in a published document (see [local](#local));
-- **declare what it dropped.** An exporter MAY be lossy — most will be,
+- **declare what it dropped.** An exporter MAY be lossy (most will be,
   because most systems carry symbology, tools and state this spec has no
-  field for — but it MUST surface a list of what did not survive, in
+  field for), but it MUST surface a list of what did not survive, in
   terms its user can act on ("3 layers used labels with expressions this
   export cannot represent"), at export time.
 - **declare what it carried.** A field the exporter stashed on open and
   wrote back byte for byte, having never represented it and never let
   the user edit it, is a third thing: nothing was dropped, and yet the
   user spent a session looking at a map whose legend, popup, provenance
-  or attribution the client never drew — and a layer they added got none
+  or attribution the client never drew, and a layer they added got none
   of it. An exporter MUST surface carried fields too, **distinct from
   dropped**, and one note per class of field is enough ("`legend` on 4
   layers: written back exactly as given; this client holds no legend
@@ -1216,14 +1216,14 @@ is partial.
 The **core style profile** is the subset of MapLibre style JSON that a
 conforming consumer MUST evaluate. It exists so that conformance is a
 check a validator can run on a document, rather than an argument about a
-renderer at runtime — and so a publisher can promise a stylesheet will
+renderer at runtime, and so a publisher can promise a stylesheet will
 render the same everywhere, which is what "MapLibre style JSON,
 unmodified" implied and could not deliver.
 
 **Layer types.** `fill`, `line`, `circle`, `symbol`, `raster`. A
 consumer MUST evaluate all five. Everything else the style spec defines
-— `fill-extrusion`, `heatmap`, `hillshade`, `color-relief`,
-`background` in an overlay — is outside the profile.
+(`fill-extrusion`, `heatmap`, `hillshade`, `color-relief`,
+`background` in an overlay) is outside the profile.
 
 **Expressions: the lookup-table subset, REQUIRED.** These are pure
 functions of a feature's properties and the zoom, which is why they
@@ -1260,7 +1260,7 @@ because it is a function of the frame rather than of the feature.
 types and only the REQUIRED operators is a **core-profile style**;
 validators can decide this from the file, and publishers SHOULD say so
 where they publish stylesheets beside data. A style outside the profile
-is still a valid stylesheet and still renders in MapLibre — it just
+is still a valid stylesheet and still renders in MapLibre; it just
 carries no promise about anywhere else.
 
 ## Layer status
@@ -1288,21 +1288,21 @@ Rules:
   client and the other a fact about the server.
 - `skipped` means *not attempted*, which is why a renderer that has
   already built and drawn a layer before styling runs reports
-  `approximated` where this spec otherwise says `skipped` — see
+  `approximated` where this spec otherwise says `skipped`; see
   [Default portrayal](#default-portrayal). The reason is the same; only
   the word that would have been a lie changes.
 - Where a client renders a delivery other than the canonical `source`
   (see [Alternate deliveries](#alternate-deliveries)), or applies a
   degraded `slot` placement (see [Rendering](#rendering-a-map-document)),
   or cannot honour a style construct, the status is `approximated` with a
-  reason naming what changed — not `loaded`.
+  reason naming what changed, not `loaded`.
 - A status is a client-side report, not a document field. Nothing here is
   written into a map document.
 
 **Map-level status.** Some conditions have no layer to report against:
 an unenforced `extent`, an ignored `projection`, an unsupported
 document-level field. Clients SHOULD report these at **map level** with
-the same vocabulary — a map-level status list mirroring the per-layer
+the same vocabulary: a map-level status list mirroring the per-layer
 one, where `approximated` with a reason is the common case. The
 vocabulary does not grow a second spelling for the document; only the
 subject changes.
@@ -1312,7 +1312,7 @@ subject changes.
 > these seven terms, and RustGIS reports per-layer loss as a `Report` of
 > `approximated(layer, reason)` notes, proposing `skipped` /
 > `approximated` / `ignored` as the three words a spec should define.
-> (`ignored` — unknown fields, with a count — is a property of the
+> (`ignored`, unknown fields with a count, is a property of the
 > document, not of a layer, and is left to validators.) Where every
 > implementation ships its own words for "the server said 404" versus
 > "its group gave the slot away", two maps cannot be compared.
@@ -1390,17 +1390,17 @@ every basemap-less map, which trains readers to ignore the report.
 The precise path out is a **declared boundary**. A basemap style MAY
 declare where its labels begin by including an empty `symbol` layer with
 the reserved id `cng:label-boundary`: a layer that draws nothing, in the
-minimal legal MapLibre form — `"type": "symbol"`, a `layout` with
+minimal legal MapLibre form of `"type": "symbol"`, a `layout` with
 `"visibility": "none"` and no `text-field`, referencing any of the
 style's sources (with a `source-layer` where that source is vector; the
 style spec requires a `source` on every non-`background` layer). Clients
 that interleave insert overlay layers **immediately before** this layer
 when present, and MUST prefer it to the `text-field` heuristic. Clients
-MUST locate it by its id, and MUST NOT locate it by position or index —
+MUST locate it by its id, and MUST NOT locate it by position or index:
 a style's layer *count* is never significant in this spec, so adding the
 boundary layer (or any other) breaks nothing that keyed on ids. This
 costs basemap publishers one layer and removes the guesswork about
-someone else's stylesheet — the heuristic held on every basemap tried
+someone else's stylesheet. The heuristic held on every basemap tried
 across the seven implementations, but a one-off `text-field` on a shield
 layer would silently push every overlay to the bottom of the stack.
 
@@ -1412,8 +1412,8 @@ The core stays small; everything else is an extension, the STAC model:
   document's `extensions` array, and owns a **field prefix** (e.g.
   `maplibre:`). Its fields may appear at any level (Map, Layer, Source,
   basemap) as its schema defines. An extension that adds no document
-  fields at all — [session-delta](extensions/session-delta) specifies a
-  URL fragment — needs no prefix and is not listed in `extensions`.
+  fields at all ([session-delta](extensions/session-delta) specifies a
+  URL fragment) needs no prefix and is not listed in `extensions`.
 - Clients that do not know an extension ignore its fields (the
   unknown-fields rule); validators validate against each listed schema
   they can fetch and ignore the rest.
@@ -1422,7 +1422,7 @@ The core stays small; everything else is an extension, the STAC model:
   capturing `light`, `terrain`, `sky`, globe options) publishes them
   under its prefix. An extension that several implementations adopt is a
   candidate to graduate into the core, field names intact. (There is no
-  `fog`: MapLibre has no top-level fog object — fog lives inside `sky`.
+  `fog`: MapLibre has no top-level fog object; fog lives inside `sky`.
   Naming a field after another renderer's spelling is how a vendor
   extension goes wrong.)
 - **An extension needing a delivery type the core lacks inlines a full
@@ -1433,8 +1433,8 @@ The core stays small; everything else is an extension, the STAC model:
   would be the tail wagging the dog. If the feature graduates, the
   source type graduates with it.
 - **An extension that changes the basemap does not thereby change the
-  overlays.** `maplibre:terrain` affects the basemap only; how — or
-  whether — overlays drape over terrain is renderer-defined. Measured:
+  overlays.** `maplibre:terrain` affects the basemap only; how, or
+  whether, overlays drape over terrain is renderer-defined. Measured:
   in one renderer, enabling terrain makes every overlay vanish; in
   another they draw flat and visibly offset from the draped basemap.
 - An extension MUST NOT change the meaning of core fields; it may only
@@ -1456,7 +1456,7 @@ The five draft extensions are decisions deferred rather than refused:
 each is a thing enough peer formats carry that reserving a shape for it
 is worth more than leaving three implementations to coin three. An
 extension that implementations adopt is a candidate to graduate into the
-core, field names intact — which is the route
+core, field names intact, which is the route
 [annotations](extensions/annotations) in particular is on.
 
 ## Best practice: a maps catalog
@@ -1474,7 +1474,7 @@ represent one map:
   set), so lineage is visible to STAC tooling without fetching the map
   document.
 
-This gives maps the same discovery, search, APIs and browsers as data —
+This gives maps the same discovery, search, APIs and browsers as data:
 a maps tree beside the data tree, with no new catalog machinery.
 
 ## Inline profile (STAC)
@@ -1492,7 +1492,7 @@ Layer's `source` is replaced by exactly one document-local reference:
 
 Relative references resolve against the **containing document's**
 location. Keys survive copying, moving and URL re-signing of the
-containing document — which is why inline mode exists. The
+containing document, which is why inline mode exists. The
 [stac-extensions/maps](https://github.com/stac-extensions/maps)
 extension defines this embedding today; the intent is to converge so one
 object model serves both modes.
@@ -1551,12 +1551,12 @@ Named here so reviewers don't have to find them:
   [reserved](#map-object) and undefined. The interim pattern is dated
   layers in an exclusive group.
 - There is **one basemap slot**, which forces every editor to bake a
-  tile vendor into itself — both editors here shipped a basemap switcher
+  tile vendor into itself: both editors here shipped a basemap switcher
   and both apologised for it. `basemaps[]` with a `selected` id, a lone
   `basemap` being the one-element case, is planned for 0.2.
-- Legends are authored only. GeoLibre's derive-plus-overrides — store
+- Legends are authored only. GeoLibre's derive-plus-overrides (store
   the user's edits as overrides over a legend derived from the style, so
-  they survive a layer change — is the better design and waits on 0.2.
+  they survive a layer change) is the better design and waits on 0.2.
 
 ## Design notes
 
@@ -1574,19 +1574,19 @@ they raised that are not yet decided.
 
 The example corpus is split in two, both schema-validated in CI:
 
-- [samples/](samples/) — real, renderable maps. Every href resolves to
+- [samples/](samples/): real, renderable maps. Every href resolves to
   real public data (link-checked in CI), and the client demos sync their
   galleries from here. See [samples/README.md](samples/README.md) for the
   full list; the minimal teaching example is
   [samples/simple.map.json](samples/simple.map.json).
-- [examples/](examples/) — teaching documents whose URLs are deliberate
+- [examples/](examples/): teaching documents whose URLs are deliberate
   placeholders (`*.example.com`), labeled as such in each description and
   not meant to render:
-  - [examples/remix.map.json](examples/remix.map.json) — a fork of a map
+  - [examples/remix.map.json](examples/remix.map.json): a fork of a map
     with provenance links, groups, legend, COG + GeoParquet layers
     (pairs with the STAC example).
-  - [examples/maps-catalog](examples/maps-catalog) — a STAC Collection +
+  - [examples/maps-catalog](examples/maps-catalog): a STAC Collection +
     Item publishing a map.
-  - [examples/default-portrayal.style.json](examples/default-portrayal.style.json)
-    — the normative [default portrayal](#default-portrayal), as a Layer
+  - [examples/default-portrayal.style.json](examples/default-portrayal.style.json):
+    the normative [default portrayal](#default-portrayal), as a Layer
     Style profile document. Not a map.
