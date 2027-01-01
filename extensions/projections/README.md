@@ -5,7 +5,7 @@
 - **Field prefix:** none (defines the reserved `projection` (Map) and `crs` (Source) fields)
 - **Scope:** Map Object, Source Object
 - **Status:** `official extension`, draft
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 The core is Web Mercator: coordinates are WGS 84, display is
 `EPSG:3857` (clients MAY present Web Mercator content on a globe), and

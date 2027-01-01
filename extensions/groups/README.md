@@ -5,7 +5,7 @@
 - **Field prefix:** none (defines the reserved `groups` (Map) and `group` (Layer) fields)
 - **Scope:** Map Object, Layer Object
 - **Status:** `official extension`, draft
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 Groups structure the layer switcher: nesting, and exclusive visibility
 (a radio group of layers). They never change what is drawn or in what

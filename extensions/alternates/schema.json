@@ -1,0 +1,429 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cholmes.github.io/cng-map-spec/extensions/alternates/schema.json",
+  "title": "Alternates extension for Cloud-Native Map",
+  "description": "Alternate deliveries of the same data on a source, with purpose.",
+  "type": "object",
+  "properties": {
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "object",
+            "properties": {
+              "alternates": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/source"
+                }
+              },
+              "purpose": {
+                "enum": [
+                  "primary",
+                  "faster",
+                  "fallback",
+                  "lower-fidelity",
+                  "rendered"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "basemap": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "object",
+          "properties": {
+            "alternates": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/source"
+              }
+            },
+            "purpose": {
+              "enum": [
+                "primary",
+                "faster",
+                "fallback",
+                "lower-fidelity",
+                "rendered"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "auth": {
+      "type": "object",
+      "required": [
+        "scheme"
+      ],
+      "properties": {
+        "scheme": {
+          "enum": [
+            "none",
+            "query-param",
+            "header",
+            "referrer-restricted",
+            "oauth"
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "pmtiles",
+            "tilejson",
+            "xyz",
+            "ogc-tiles",
+            "cog",
+            "geojson",
+            "geoparquet",
+            "flatgeobuf",
+            "wms",
+            "wmts",
+            "maplibre-style",
+            "local"
+          ]
+        },
+        "href": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "crs": {
+          "type": "string"
+        },
+        "auth": {
+          "$ref": "#/$defs/auth"
+        },
+        "purpose": {
+          "enum": [
+            "primary",
+            "faster",
+            "fallback",
+            "lower-fidelity",
+            "rendered"
+          ]
+        },
+        "alternates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/source",
+            "not": {
+              "required": [
+                "alternates"
+              ]
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "geojson"
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "href"
+                ]
+              },
+              {
+                "required": [
+                  "data"
+                ]
+              }
+            ],
+            "properties": {
+              "data": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "geojson",
+                  "local"
+                ]
+              }
+            }
+          },
+          "then": true,
+          "else": {
+            "required": [
+              "href"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "local"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "media_type": {
+                "type": "string"
+              }
+            },
+            "not": {
+              "required": [
+                "href"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "pmtiles",
+                  "tilejson",
+                  "ogc-tiles"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "data_type"
+            ],
+            "properties": {
+              "data_type": {
+                "enum": [
+                  "vector",
+                  "raster"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "pmtiles"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "source_layers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "xyz"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "format": {
+                "enum": [
+                  "png",
+                  "jpeg",
+                  "webp",
+                  "mvt"
+                ]
+              },
+              "min_tile_zoom": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24
+              },
+              "max_tile_zoom": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24
+              },
+              "bounds": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "scheme": {
+                "enum": [
+                  "xyz",
+                  "tms"
+                ]
+              },
+              "servers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "wms"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "layers"
+            ],
+            "properties": {
+              "layers": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "styles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "format": {
+                "type": "string"
+              },
+              "transparent": {
+                "type": "boolean"
+              },
+              "dimensions": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "wmts"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "layer"
+            ],
+            "properties": {
+              "layer": {
+                "type": "string"
+              },
+              "style": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string"
+              },
+              "template": {
+                "type": "string"
+              },
+              "tile_matrix_set": {
+                "type": "string"
+              },
+              "dimensions": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "ogc-tiles"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "tile_matrix_set": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

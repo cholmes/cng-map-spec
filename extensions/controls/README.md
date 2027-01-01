@@ -5,7 +5,7 @@
 - **Field prefix:** `controls:` for chrome; also defines the reserved `interaction` (Map) field
 - **Scope:** Map Object
 - **Status:** `official extension`, draft (the chrome part is a stub and non-normative)
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 How the reader's input moves the camera, and which UI controls a viewer
 puts around the map. The first half is normative; the second is a stub.

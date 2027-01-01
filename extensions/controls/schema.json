@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cholmes.github.io/cng-map-spec/extensions/controls/schema.json",
+  "title": "Controls extension for Cloud-Native Map",
+  "description": "The interaction gestures; application chrome is a stub and carries no schema yet.",
+  "type": "object",
+  "properties": {
+    "interaction": {
+      "$ref": "#/$defs/interaction"
+    }
+  },
+  "$defs": {
+    "interaction": {
+      "type": "object",
+      "properties": {
+        "scroll_zoom": {
+          "type": "boolean"
+        },
+        "drag_pan": {
+          "type": "boolean"
+        },
+        "drag_rotate": {
+          "type": "boolean"
+        },
+        "touch_zoom": {
+          "type": "boolean"
+        },
+        "touch_rotate": {
+          "type": "boolean"
+        },
+        "keyboard": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

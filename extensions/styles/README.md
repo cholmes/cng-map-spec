@@ -5,7 +5,7 @@
 - **Field prefix:** none (defines the reserved `style` (Layer) and `style_spec` (Map) fields)
 - **Scope:** Map Object, Layer Object
 - **Status:** `official extension`, draft
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 Authored drawing rules for data layers. The core deliberately carries no
 style machinery: a core-only client draws every data layer in the

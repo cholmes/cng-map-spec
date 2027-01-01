@@ -5,7 +5,7 @@
 - **Field prefix:** none (defines the reserved `legend` (Map and Layer) field)
 - **Scope:** Map Object, Layer Object
 - **Status:** `official extension`, draft
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 An authored legend: the publisher states exactly the entries readers
 should see. The Legend Object is written to stand alone, so a catalog

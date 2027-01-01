@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cholmes.github.io/cng-map-spec/extensions/styles/schema.json",
+  "title": "Styles extension for Cloud-Native Map",
+  "description": "Authored drawing rules: the style object on data layers, and the document's style dialect. Fields are reserved core names; list this schema's $id in extensions when they are used.",
+  "type": "object",
+  "properties": {
+    "style_spec": {
+      "$ref": "#/$defs/style_spec"
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "$ref": "#/$defs/style"
+          }
+        }
+      }
+    },
+    "basemap": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "$ref": "#/$defs/style"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "style": {
+      "type": "object",
+      "anyOf": [
+        {
+          "required": [
+            "href"
+          ]
+        },
+        {
+          "required": [
+            "layers"
+          ]
+        }
+      ],
+      "properties": {
+        "href": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "style_spec": {
+      "type": "object",
+      "required": [
+        "dialect"
+      ],
+      "properties": {
+        "dialect": {
+          "const": "maplibre"
+        },
+        "min_version": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

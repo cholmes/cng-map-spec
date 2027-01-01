@@ -5,7 +5,7 @@
 - **Field prefix:** none (adds the `wms` and `wmts` source types)
 - **Scope:** Source Object
 - **Status:** `official extension`, draft
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 This extension adds two source types for OGC web services that deliver
 rendered imagery: `wms` and `wmts`. They live outside the core because

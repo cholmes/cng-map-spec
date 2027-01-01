@@ -5,7 +5,7 @@
 - **Field prefix:** `popups:` for the rich fields; also defines the reserved `popup`, `tooltip` and `highlight` (Layer) fields
 - **Scope:** Layer Object, Map Object, Popup Object
 - **Status:** `official extension`, draft
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 What a layer shows about a feature when the reader points at it. The
 base is deliberately small, an attributes list per gesture, and the

@@ -5,7 +5,7 @@
 - **Field prefix:** none (defines the reserved `provenance` (Layer) field and the `derived_from` and `uses` link relations)
 - **Scope:** Layer Object, Link Object
 - **Status:** `official extension`, draft
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 Lineage: which catalog records a map's layers came from, and which map
 this map was forked from. Clients never need any of it to render; it

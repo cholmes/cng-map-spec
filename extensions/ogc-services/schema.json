@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cholmes.github.io/cng-map-spec/extensions/ogc-services/schema.json",
+  "title": "OGC Services extension for Cloud-Native Map",
+  "description": "The wms and wmts source types. Shapes are validated by the core schema's source union; this schema marks the extension's identity.",
+  "type": "object",
+  "properties": {}
+}

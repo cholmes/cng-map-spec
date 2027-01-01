@@ -5,7 +5,7 @@
 - **Field prefix:** none (defines the reserved `alternates` and `purpose` (Source) fields)
 - **Scope:** Source Object
 - **Status:** `official extension`, draft
-- **JSON Schema:** not yet published
+- **JSON Schema:** [schema.json](schema.json)
 
 The same data is often reachable more than one way: a PMTiles archive
 on object storage and a tile service serving the same tiles as XYZ, or
