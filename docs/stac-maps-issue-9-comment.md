@@ -2,7 +2,7 @@ This issue started as styles feedback, but PR #10 is tangled up with the bigger 
 
 Where I've landed, after the #8/#11 back-and-forth: the right answer isn't "link to any external map format" (what #11 asks about) and it isn't "only ever inline in one STAC object" either. It's one object model with two reference modes — inline (what this extension already is: `asset`/`link`/`render` keys) and standalone (the same model, with direct URLs, for maps that aren't any one STAC object's own content). I built that out as a small independent spec, [cng-map-spec](https://github.com/cholmes/cng-map-spec), with this extension as its inline profile rather than a competitor.
 
-To actually test it rather than just write it, I've put together seven prototype implementations: a MapLibre fork that renders the document directly, a QGIS plugin, two web apps, deck.gl and OpenLayers renderers (in progress), and a couple of interop studies checking the same document opens consistently across them. All prototypes, not production — load-bearing enough to show me where the spec breaks.
+To actually test it rather than just write it, I've put together eight prototype implementation tracks: a MapLibre plugin, a QGIS plugin, a web editor, deck.gl and OpenLayers renderers, readers in two Rust/TypeScript web GIS apps (RustGIS and a GeoLibre fork), and interop studies checking the same document opens consistently across them ([live demos](https://cholmes.github.io/cng-map-spec-demos/)). All prototypes, not production — load-bearing enough to show me where the spec breaks.
 
 On the objections raised here, by name rather than by person — they're all good objections, and I'd rather answer them than argue with who raised them:
 
@@ -12,7 +12,7 @@ On the objections raised here, by name rather than by person — they're all goo
 
 **Resolution vs. zoom.** Unchanged — cng-map uses zoom levels, a real, acknowledged divergence from this extension's resolution ranges, not something I'm asking the extension to drop. I wrote the conversion formula both directions (in the longer proposal) because documents will cross this boundary often enough that it should be precise, including a boundary-inclusivity wrinkle neither spec states today.
 
-**Scope discipline.** cng-map has groups, legends, popups, and a couple of other things this extension doesn't. I'm not proposing those get pulled in — the render 3.0 lesson about fields creeping in and having to come back out applies here too. They stay documented in cng-map-spec and cross-referenced, not duplicated into this schema.
+**Scope discipline.** cng-map has groups, legends, popups, and a couple of other things this extension doesn't. I'm not proposing those get pulled in — the render 3.0 lesson about fields creeping in and having to come back out applies here too. cng-map itself now applies the same discipline internally: after the implementations, it was restructured STAC-style into a small core (layers, sources, order, camera, loss reporting) plus official extensions (styles, legends, popups, groups, projections, provenance, alternates, OGC services), so each piece can be adopted, cross-referenced or ignored independently rather than arriving as one block.
 
 One concrete point of actual convergence: PR #10's four-key rule (`layers`/`sprite`/`glyphs`/`font-faces`) is already in cng-map, independently, verbatim. If PR #10 merges, that part needs no reconciliation at all.
 
