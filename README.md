@@ -10,8 +10,8 @@
 - **Conformance suite:** [conformance/](conformance/), fixture documents
   paired with expected client behavior (schema validation alone is
   insufficient to produce a good client)
-- **Rationale:** [docs/rationale.md](docs/rationale.md): why each rule
-  is what it is, the prior-art survey, and what the implementations taught
+- **Rationale:** [docs/rationale.md](docs/rationale.md): discussion of choices,
+  survey of prior art and notes from implementations
 - **Status:** Draft for discussion
 
 A **map document** describes an ordered set of layers over a basemap,
