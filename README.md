@@ -17,11 +17,7 @@
 A **map document** describes an ordered set of layers over a basemap,
 with an opening view, metadata, and optional extensions. It is a single JSON
 file that is **resolvable from the document alone**: every reference is
-a direct URL. There is no catalog lookup, no registry of service
-profiles, no capabilities document, and no second specification to
-implement.
-
-It is what [OWS Context](https://www.ogc.org/standards/owc/) aimed at,
+a direct URL. It is what [OWS Context](https://www.ogc.org/standards/owc/) aimed at,
 rebuilt for the cloud-native geospatial stack: layers point directly at
 [COG](https://cogeo.org), [PMTiles](https://protomaps.com/docs/pmtiles),
 [GeoParquet](https://geoparquet.org), FlatGeobuf, GeoJSON, TileJSON and
@@ -29,9 +25,7 @@ tile services; drawing rules are
 [MapLibre style](https://maplibre.org/maplibre-style-spec/) JSON,
 unmodified (the [styles extension](extensions/styles)). A map records
 which map it was forked from and which datasets it uses (the
-[provenance extension](extensions/provenance)), and a collection of maps
-is published as an ordinary [STAC](https://stacspec.org) catalog beside
-the data catalog, with the same crawlers and the same browsers.
+[provenance extension](extensions/provenance)).
 
 ## Core and extensions
 
@@ -58,10 +52,7 @@ This spec is independent of STAC but designed to compose with it:
 
 1. **Provenance**: the [provenance extension](extensions/provenance)
    points each layer at the STAC Item or Collection its source came from.
-2. **Cataloging maps**: the recommended way to publish many maps is a
-   STAC Collection whose Items each carry a map document as an asset with
-   role `map` (see [Best practice: a maps catalog](#best-practice-a-maps-catalog)).
-3. **Inlining**: the same Map and Layer objects can be embedded in a STAC
+2. **Inlining**: the same Map and Layer objects can be embedded in a STAC
    Catalog/Collection/Item with document-local references (`asset`,
    `link`, `render` keys) in place of `source.href`, which is what the
    [stac-extensions/maps](https://github.com/stac-extensions/maps)
@@ -750,24 +741,6 @@ The draft extensions are decisions deferred rather than refused: each is
 a thing enough peer formats carry that reserving a shape for it is worth
 more than leaving three implementations to coin three.
 
-## Best practice: a maps catalog
-
-To publish a collection of maps, use a STAC Collection whose Items each
-represent one map:
-
-- The Item's `assets` include the map document with roles
-  `["map", "data"]` (the `map` role is coined here; `data` keeps
-  role-blind browsers surfacing it) and type `application/json`, and a
-  `thumbnail`.
-- The Item's geometry/bbox is the map's `extent.bbox` (or the union of
-  layer `bbox` values), and `datetime` is the map's `updated` time.
-- The Item mirrors the map's `derived_from`/`uses` links (with `type`
-  set), so lineage is visible to STAC tooling without fetching the map
-  document.
-
-This gives maps the same discovery, search, APIs and browsers as data:
-a maps tree beside the data tree, with no new catalog machinery.
-
 ## Inline profile (STAC)
 
 When a map describes *one STAC object's own contents* (the default
@@ -866,7 +839,5 @@ The example corpus is split in two, both schema-validated in CI:
   - [examples/remix.map.json](examples/remix.map.json): a fork of a map
     with provenance links, groups, legend, COG + GeoParquet layers
     (pairs with the STAC example).
-  - [examples/maps-catalog](examples/maps-catalog): a STAC Collection +
-    Item publishing a map.
   - [examples/default-portrayal.style.json](examples/default-portrayal.style.json):
     the normative [default portrayal](#default-portrayal). Not a map.
