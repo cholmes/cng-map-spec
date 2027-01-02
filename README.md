@@ -8,8 +8,8 @@
 - **JSON Schema:** [json-schema/schema.json](json-schema/schema.json)
 - **Validator:** [validator/](validator/), schema plus lint rules, in the browser
 - **Conformance suite:** [conformance/](conformance/), fixture documents
-  paired with the behaviour a client must produce, for the rules no schema
-  can check
+  paired with expected client behavior (schema validation alone is
+  insufficient to produce a good client)
 - **Rationale:** [docs/rationale.md](docs/rationale.md): why each rule
   is what it is, the prior-art survey, and what the implementations taught
 - **Status:** Draft for discussion
