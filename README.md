@@ -15,7 +15,7 @@
 - **Status:** Draft for discussion
 
 A **map document** describes an ordered set of layers over a basemap,
-with an opening view, metadata, and room to grow. It is a single JSON
+with an opening view, metadata, and optional extensions. It is a single JSON
 file that is **resolvable from the document alone**: every reference is
 a direct URL. There is no catalog lookup, no registry of service
 profiles, no capabilities document, and no second specification to
