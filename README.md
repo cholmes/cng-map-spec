@@ -2,8 +2,7 @@
 
 - **Title:** Cloud-Native Map
 - **Version:** 0.1.0 (strawman; see [Known gaps](#known-gaps))
-- **Media type:** `application/json` (optionally with
-  `profile="https://cholmes.github.io/cng-map-spec/v0.1.0"`); a dedicated
+- **Media type:** `application/json`; a dedicated
   media type may be registered if the spec graduates
 - **File suffix:** `.map.json`
 - **JSON Schema:** [json-schema/schema.json](json-schema/schema.json)
